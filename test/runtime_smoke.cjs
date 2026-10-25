@@ -22,6 +22,7 @@ const { loadPyodide } = require("pyodide");
   assert.equal(info.count, 1628);
   assert.equal(info.identifier, fixture.vocabulary);
   assert.equal("data:text" in info.types, false);
+  assert.ok("data:string" in info.types);
   assert.equal("meta:record" in info.types, false);
   assert.equal("meta:list" in info.types, false);
   assert.ok("list" in info.types);
@@ -52,6 +53,7 @@ const { loadPyodide } = require("pyodide");
     assert.equal(decoded.value, sample.value);
   }
   for (const [type, value] of [
+    ["string", "  Mixed Case 🎵  "],
     ["frac", "2/4"],
     ["date", "2000-02-29"],
     ["chess", "e4 e5 Nf3"],
@@ -102,12 +104,47 @@ const { loadPyodide } = require("pyodide");
   configure("{}");
   const recognize = runtime.globals.get("recognize");
   const previewName = runtime.globals.get("preview_name");
+  const { Editor } = await import("../nmr/web/editor.mjs");
+  for (const value of ["asdf", "Hello!", "dfasdfasdf", "iPhone"]) {
+    const editor = new Editor();
+    editor.setWords(info.words);
+    let result;
+    for (const character of value) {
+      editor.replace(character);
+      result = JSON.parse(recognize(JSON.stringify({ value: editor.text, name_mode: editor.nameMode })));
+      if (result.name_mode) editor.nameMode = true;
+      editor.normalize();
+    }
+    assert.equal(editor.text, value, "String typing must preserve case");
+    assert.equal(result.kind, "string", `Typing ${value} must reach String recognition`);
+    assert.ok(result.name && result.full_name, "Both name lines need a value");
+    assert.equal(JSON.parse(convert(JSON.stringify({ operation: "decode", value: result.name }))).value, value);
+  }
+
   for (const [value, kind] of [["42", "int"], ["+1", "phone"], ["8/5", "frac"], ["12:34", "clock"], ["2000-02-29", "date"]]) {
     const result = JSON.parse(recognize(JSON.stringify({ value })));
     assert.equal(result.kind, kind);
     assert.ok(result.name.startsWith(kind + ":"));
   }
+  for (const value of ["Tom", "Tom ", "tOm THE oF", "TUNE:sUcH LiKe"]) {
+    const editor = new Editor();
+    editor.setWords(info.words);
+    let result;
+    for (const character of value) {
+      editor.replace(character);
+      result = JSON.parse(recognize(JSON.stringify({ value: editor.text, name_mode: editor.nameMode })));
+      if (result.name_mode) editor.nameMode = true;
+      editor.normalize();
+    }
+    assert.equal(editor.text, value, "Name matching must preserve the input case");
+    assert.equal(result.kind, "name");
+    assert.ok(result.name && result.full_name, "Matching mixed-case names must populate both lines");
+  }
   assert.equal(JSON.parse(recognize('{"value":"THE OF"}')).name, "the of");
+  const string = JSON.parse(recognize('{"value":"  xyzzy!  "}'));
+  assert.equal(string.kind, "string");
+  assert.equal(JSON.parse(convert(JSON.stringify({operation: "decode", value: string.name}))).value, "  xyzzy!  ");
+  assert.equal(JSON.parse(recognize('{"value":"th"}')).name, null);
   assert.equal(JSON.parse(recognize('{"value":"42","name_mode":true}')).name, null);
   assert.equal(JSON.parse(previewName('{"value":"int:the"}')).value, "@1");
   assert.equal(JSON.parse(previewName('{"value":"tune:the"}')).value, "@1");
