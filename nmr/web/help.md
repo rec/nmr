@@ -5,7 +5,7 @@ modes. Long values scroll inside their regions.
 
 ## Name
 
-Edit either the true name or description to update the other. In the name editor,
+Edit the true name to display its object. In the name editor,
 Space accepts the suggested word, Left/Right move through completions, and Up/Down
 choose suggestions. Paste a complete name to load it.
 
@@ -16,18 +16,20 @@ of that type. Changing Type preserves the numeric index. Finite types wrap.
 
 ## Count and Clock
 
-Count uses an exact integer and the Increment in Settings. Enable **Automatic**
-to play, wait two seconds after completion, and increment. Clock generates its
+Count uses an exact integer and the Increment in Settings. It plays, waits two
+seconds after completion, and increments continuously, including while muted. Clock generates its
 index from Time or DateTime and decodes it within the selected Type, or globally.
-Time only, Display UTC, and Clock interval are in Settings. Description editing
-is available only in Name mode.
+Time only, Display UTC, and Clock interval are in Settings.
+Entering Clock selects All types. Date and time occupy two lines; click that area
+to show the live count, and click again to return to date/time. You can select a
+specific Type afterward.
 
 ## Playback
 
-**Play** plays the current name. The Playing area shows its name and notation.
-Changing mode or Type lets the current tune finish. Count and Clock remember and
-resume Automatic when you return. Keep last played music in Settings controls
+The speaker button toggles mute and starts muted. Muting leaves progression
+running. The playback area shows the tune's name and notation.
+Changing mode or Type lets the current tune finish. Keep last played music in Settings controls
 whether the last name and score remain visible after playback.
 
 Settings also contains volume, root, position, time signature, and highlight color.
-**Copy link** shares the current source, mode, type, index, and increment.
+The address bar contains a link to the current source, mode, type, index, and increment.
