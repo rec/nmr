@@ -26,27 +26,63 @@ export class TunePlayer {
     this.output = this.context.createGain();
     this.output.connect(master);
     this.input = this.context.createGain();
+    this.harmonicInputs = [this.context.createGain(), this.context.createGain()];
+    // Keep the triangle's fundamental and remaining harmonic power as fixed
+    // budgets; only redistribute the latter between disjoint harmonic sets.
+    const fundamental = 8 / Math.PI ** 2;
+    const harmonic = Math.sqrt(2 / 3 - fundamental ** 2);
+    const pure = new Float32Array(17);
+    pure[1] = fundamental;
+    const odd = Float32Array.from({ length: 17 }, (_, n) => n >= 3 && n % 2 ? (-1) ** ((n - 1) / 2) / n ** 2 : 0);
+    const even = Float32Array.from({ length: 17 }, (_, n) => n >= 2 && !(n % 2) ? 1 / n ** 2 : 0);
+    for (const coefficients of [odd, even]) {
+      const scale = harmonic / Math.hypot(...coefficients);
+      for (let n = 0; n < coefficients.length; n++) coefficients[n] *= scale;
+    }
+    this.waves = [pure, odd, even].map(coefficients => this.context.createPeriodicWave(
+      new Float32Array(17), coefficients, { disableNormalization: true },
+    ));
     this.dry = this.context.createGain();
     this.evolved = this.context.createGain();
     this.dry.gain.value = 0;
-    this.evolved.gain.value = 0.9;
+    // StereoPanner splits a mono signal between two channels at equal power;
+    // the plain mono path is copied at full level to each destination channel.
+    this.evolved.gain.value = Math.SQRT2;
     this.input.connect(this.dry).connect(this.output);
-    const filter = this.context.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 5000;
-    filter.Q.value = 0.5;
+    const timbre = this.context.createOscillator();
+    timbre.frequency.value = 1 / 12;
+    this.timbreAmount = this.context.createGain();
+    this.timbreOffset = this.context.createConstantSource();
+    this.timbreOffset.offset.value = 0;
+    timbre.connect(this.timbreAmount);
+    // Odd and even harmonic sets do not overlap. cos² + sin² keeps their
+    // combined energy constant, independently of the steady fundamental.
+    for (const [side, input] of this.harmonicInputs.entries()) {
+      const blend = this.context.createGain();
+      blend.gain.value = 0;
+      const shape = this.context.createWaveShaper();
+      shape.curve = Float32Array.from({ length: 1025 }, (_, i) => {
+        const angle = Math.PI / 2 * i / 1024;
+        return side ? Math.sin(angle) : Math.cos(angle);
+      });
+      this.timbreAmount.connect(shape).connect(blend.gain);
+      this.timbreOffset.connect(shape);
+      input.connect(blend).connect(this.input);
+    }
+    timbre.start();
+    this.timbreOffset.start();
     const pan = this.context.createStereoPanner();
     const delay = this.context.createDelay(1);
     delay.delayTime.value = 0.19;
     const echo = this.context.createGain();
-    echo.gain.value = 0.05;
+    echo.gain.value = 0.025;
     const feedback = this.context.createGain();
     feedback.gain.value = 0.12;
-    this.input.connect(filter).connect(pan).connect(this.evolved).connect(this.output);
+    this.input.connect(pan).connect(this.evolved).connect(this.output);
     pan.connect(delay).connect(echo).connect(this.evolved);
     delay.connect(feedback).connect(delay);
     // These audio-clock modulations run continuously across tune boundaries.
-    for (const [parameter, period, depth] of [[filter.frequency, 83, 2500], [pan.pan, 47, 0.2], [echo.gain, 173, 0.025]]) {
+    for (const [parameter, period, depth] of [[pan.pan, 47, 0.2], [echo.gain, 173, 0.0125]]) {
       const oscillator = this.context.createOscillator();
       const amount = this.context.createGain();
       oscillator.frequency.value = 1 / period;
@@ -54,7 +90,6 @@ export class TunePlayer {
       oscillator.connect(amount).connect(parameter);
       oscillator.start();
     }
-    this.evolving = true;
     this.voices = new Set();
     this.intro = null;
     this.introPlayed = false;
@@ -81,9 +116,8 @@ export class TunePlayer {
     this.output.gain.linearRampToValueAtTime(volume, now + seconds);
   }
   setEvolution(enabled) {
-    this.evolving = enabled;
     const now = this.context.currentTime;
-    for (const [parameter, target] of [[this.dry.gain, enabled ? 0 : 1], [this.evolved.gain, enabled ? 0.9 : 0]]) {
+    for (const [parameter, target] of [[this.dry.gain, enabled ? 0 : 1], [this.evolved.gain, enabled ? Math.SQRT2 : 0], [this.timbreAmount.gain, enabled ? 1 : 0], [this.timbreOffset.offset, enabled ? 0 : -1]]) {
       const level = parameter.value;
       parameter.cancelScheduledValues(now);
       parameter.setValueAtTime(level, now);
@@ -125,39 +159,34 @@ export class TunePlayer {
       this.animation = requestAnimationFrame(update);
     }
     for (const event of events) {
-      const voice = this.context.createOscillator();
-      const gain = this.context.createGain();
-      const onset = start + event.onset;
-      const end = onset + event.duration;
-      const edge = Math.min(0.005, event.duration / 4);
-      voice.type = "triangle";
-      if (this.evolving) {
-        const phase = 2 * Math.PI * onset;
-        voice.setPeriodicWave(this.context.createPeriodicWave(
-          new Float32Array(6),
-          new Float32Array([0, 0.86, 0.06 + 0.02 * Math.sin(phase / 137), 0.03 + 0.01 * Math.sin(phase / 211), 0, 0.015 + 0.005 * Math.sin(phase / 97)]),
-          { disableNormalization: true },
-        ));
+      // All three sources share the original timing and amplitude envelope.
+      for (const [index, input] of [this.input, ...this.harmonicInputs].entries()) {
+        const voice = this.context.createOscillator();
+        const gain = this.context.createGain();
+        const onset = start + event.onset;
+        const end = onset + event.duration;
+        const edge = Math.min(0.005, event.duration / 4);
+        voice.setPeriodicWave(this.waves[index]);
+        voice.frequency.value = 440 * 2 ** ((event.pitch - 69) / 12);
+        gain.gain.setValueAtTime(0, onset);
+        gain.gain.linearRampToValueAtTime(1, onset + edge);
+        gain.gain.setValueAtTime(1, end - edge);
+        gain.gain.linearRampToValueAtTime(0, end);
+        voice.connect(gain).connect(input);
+        voice.onended = () => {
+          voice.disconnect();
+          gain.disconnect();
+          this.voices.delete(voice);
+          if (!this.playing) {
+            cancelAnimationFrame(this.animation);
+            this.onPosition?.(null);
+            this.onEnded();
+          }
+        };
+        voice.start(onset);
+        voice.stop(end);
+        this.voices.add(voice);
       }
-      voice.frequency.value = 440 * 2 ** ((event.pitch - 69) / 12);
-      gain.gain.setValueAtTime(0, onset);
-      gain.gain.linearRampToValueAtTime(1, onset + edge);
-      gain.gain.setValueAtTime(1, end - edge);
-      gain.gain.linearRampToValueAtTime(0, end);
-      voice.connect(gain).connect(this.input);
-      voice.onended = () => {
-        voice.disconnect();
-        gain.disconnect();
-        this.voices.delete(voice);
-        if (!this.playing) {
-          cancelAnimationFrame(this.animation);
-          this.onPosition?.(null);
-          this.onEnded();
-        }
-      };
-      voice.start(onset);
-      voice.stop(end);
-      this.voices.add(voice);
     }
   }
 }
