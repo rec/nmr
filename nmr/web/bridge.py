@@ -138,7 +138,7 @@ def count(request_json: str) -> str:
         if decoded.type == "tune":
             try:
                 score = score_plan(
-                    Tune.from_index(index),
+                    Tune.from_text(decoded.value),
                     request.root,
                     request.position,
                     request.time_signature,

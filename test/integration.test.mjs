@@ -56,7 +56,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
     request(action, payload) {
       calls.push({ action, payload });
       const result = action === "preview_truename" ? { playback: [{ onset: 0, duration }], score: { value: payload.value } }
-        : { index: payload.source_type ? "123" : payload.value, truename: "the", browsed: { type: "int", value: "42" }, display: { kind: "text" } };
+        : { index: payload.source_type ? "123" : payload.value, truename: "the", browsed: { type: "int", value: "42", truename: "and" }, display: { kind: "text" } };
       if (hold === action) return new Promise((resolve) => { app.release = () => resolve(result); });
       return Promise.resolve(result);
     },
@@ -97,12 +97,15 @@ test("mode changes let audio finish and retain or clear its snapshot according t
   app.switch("count"); await flush();
   assert.equal(app.player.plays, 1);
   const name = app.element("#playing-name").textContent;
+  assert.equal(app.element("#object-name-row").textContent, "Object name · and");
+  assert.equal(app.element("#playback-status").textContent, "Playing");
   app.switch("clock"); await flush();
   assert.equal(app.player.playing, true);
   assert.equal(app.element("#playing-name").textContent, name);
   assert.equal(app.calls.at(-1).payload.source_type, "datetime");
   app.switch("name"); await flush();
   app.player.finish(); await flush();
+  assert.equal(app.element("#playback-status").textContent, "Last played");
   assert.equal(app.element("#playing-name").textContent, name);
   app.element("#retain-playback").checked = false;
   app.element("#retain-playback").change();

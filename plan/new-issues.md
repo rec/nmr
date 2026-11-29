@@ -27,3 +27,20 @@
 10. **What does sharing reveal?** Conversion runs in the browser worker, but a shared or reloaded URL sends its query to the host. A reversible name for a phone number or home coordinate can disclose the value even when no digits appear in the URL. A first-time recipient also needs the hosted runtime assets for a cold start. Make the distinction between local conversion, opening a shared link, and decoding offline clear wherever a visitor is invited to share. [Browser deployment and privacy](../README.md#browser-tool) · [Worker startup](../nmr/web/worker.js)
 
 Additional work beyond the prompt: None.
+
+## Verification still requiring participants
+
+Use the current vocabulary and fresh browser build. Give a sender three
+canonical names, one each for a date, a public landmark and a sample phone
+number. Have the sender read each name once without showing it. Have a
+recipient decode it with the default CLI. Record payload word count, requests
+for repetition, exact recovery and whether an incorrect name decoded to a
+plausible value. Repeat with the original representations if the participants
+want a direct comparison.
+
+For the browser handoff, use Count set to Time and enter 86401 with transport
+paused. Ask a visitor to send the displayed second to a CLI user using the
+Object name. Then open Clock and ask which object is current, which phrase
+is playing, and what remains after it ends. Repeat muted and with keyboard
+navigation at high zoom. Leave the result open until real participants have
+attempted it.

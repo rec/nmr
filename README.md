@@ -2,12 +2,12 @@
 
 Find reversible truenames made from ordinary words for a birthday,
 short tune, phone number, coordinate, fraction, identifier, or legal chess game,
-then let a friend recover it with the same vocabulary.
+then let a friend recover it with the same vocabulary and format settings.
 
 A truename contains a readable type prefix and a payload without repeated words:
 
 ```text
-date:this been
+date:or each
 ```
 
 That truename means `2000-02-29`. Canonical decoding is the default. Browsing is an
@@ -23,7 +23,7 @@ git clone git@github.com:rec/nmr.git
 cd nmr
 uv sync --frozen
 uv run --frozen nmr --operation encode --type date --value 2000-02-29
-uv run --frozen nmr --value 'date:this been'
+uv run --frozen nmr --value 'date:or each'
 ```
 
 To install the CLI outside the checkout, run `uv tool install .`.
@@ -37,17 +37,17 @@ dependencies.
 ```sh
 # Preserve the actual fraction pair, including zero denominators.
 nmr --operation encode --type frac --value '2/4'
-# frac:who
-nmr --value 'frac:who'
+# frac:his
+nmr --value 'frac:his'
 # 2/4
 
 # The scope controls how much type information stays in the word payload.
 nmr --operation encode --type chess --value 'e4 e5 Nf3'
-# chess:in also
+# chess:in get
 nmr --operation encode --type chess --value 'e4 e5 Nf3' --scope play
-# play:most group
+# play:year globe
 nmr --operation encode --type chess --value 'e4 e5 Nf3' --scope ''
-# core cow
+# nude beam
 
 # Explore a noncanonical truename. The stable truename is printed to stderr.
 nmr --operation browse --value 'pure:to'
@@ -57,7 +57,7 @@ nmr --operation browse --value 'pure:to'
 # One value per line; errors go to stderr and produce exit status 1.
 printf '2000-02-29\n2024-12-31\n' | nmr --operation encode --type date
 
-# JSON includes type, canonical value, truename, vocabulary ID, and canonical status.
+# JSON includes the canonical value, vocabulary ID, and date-centering setting.
 nmr --operation encode --type phone --value '+442079460958' --json-output
 ```
 
@@ -68,8 +68,8 @@ There is no implicit type guessing or country inference.
 The convenience marker `name:` explicitly identifies a truename. It adds no
 category or radix step: `name:the of` and `the of` have the same index, as do
 `name:tune:the` and `tune:the`. Matching the marker ignores case. Use `--scope name`
-to encode a full root truename with the marker. The browser shows only the full
-root word sequence, without a prefix.
+to encode a full root truename with the marker. In the browser, All types
+uses the root scope and a selected type uses its type prefix.
 
 Category and type names are unique except for the `time` category and Time type.
 Bare `time:` selects the type; `real:time:` selects the category containing Date,
@@ -78,10 +78,10 @@ centering the result on zoot, without a timezone in its input text.
 It accepts `YYYY-MM-DDTHH:MM[:SS]` (or a space in place of `T`)
 and prints the canonical form with `T`. Outputs use a single `time:` for the type and keep `real:time:`
 when that category scope is needed. Parent categories
-are optional in input: `chess:in also`, `game:chess:in also`, and
-`:play:game:chess:in also` all read identically and print as `chess:in also`.
-Category scopes behave the same way: `play:game:your ago` prints as
-`game:your ago`, with the same payload. Results also use
+are optional in input: `chess:in get`, `game:chess:in get`, and
+`:play:game:chess:in get` all read identically and print as `chess:in get`.
+Category scopes behave the same way: `play:game:your tax` prints as
+`game:your tax`, with the same payload. Results also use
 short type labels. Internal tree paths still determine routing; shortening a
 prefix never changes its scope or the encoded number.
 
@@ -92,6 +92,9 @@ canonical truename. Exploratory inputs can discover different objects as the tre
 expands; save the canonical output instead.
 
 ## Supported details
+
+See [type identity examples](doc/type-identity.md) for inputs that share a
+name, distinctions that survive decoding, and the limits of coverage.
 
 | Type or path | Input and identity |
 | --- | --- |
@@ -122,7 +125,7 @@ characters cost progressively more. Longer common-letter strings therefore
 precede rare single characters. Exact completion counts support direct ranking
 and unranking. Every nonnegative index is canonical, including one empty string
 at zero; Browse uses the same mapping. For example, `dfasdfasdf` is
-`string:the dance ion moved told grain`. This ordering changes previous string
+`string:the fair age ear fun love`. This ordering changes previous string
 truenames; other type mappings are unchanged.
 
 Time and DateTime use whole seconds. Fractional-second input is
@@ -173,7 +176,7 @@ legality conventions follow the [AGA rules](https://www.usgo-archive.org/files/p
 Scoring, results, komi, handicap setups, SGF, and resumption after scoring are not
 part of this format. Empty and unfinished sequences are supported, with a
 4096-ply work limit. For example, `9x9:D4 E4 pass pass` has the truename
-`go:site worth life` with the default vocabulary.
+`go:they pal mega` with the default vocabulary.
 
 Cards use `play:game:cards`. The baseline deck is clubs, diamonds, hearts,
 then spades, each ordered A, 2, 3, …, 10, J, Q, K, without jokers. Positions
@@ -188,8 +191,8 @@ are numbered 1–52. Only displaced cards are described:
 
 Cycles must be disjoint and contain at least two positions. Canonical output
 starts each cycle at its smallest position and sorts cycles by that position.
-For example, `(4 3)(2 1)` normalizes to `(1 2) (3 4)`. The browser recognizes
-cycle descriptions directly, or they can be entered explicitly as `cards: (1 2)`.
+For example, `(4 3)(2 1)` normalizes to `(1 2) (3 4)`. In the browser,
+select Cards to explore decks. In Name and Count, select two cards to swap them.
 
 The enumeration first groups decks by displaced-card count. Within a group,
 displaced-position subsets are ordered lexicographically, then the destination
@@ -216,13 +219,11 @@ rests may be shorter. Transposition, playback tempo, and the center note do not 
 octave distances, beat scaling, and repeated attacks do. Adjacent rests merge,
 trailing rests disappear, and a phrase must start with a sounding note.
 
-In the browser, type interval text directly into the single field to find a tune's
-truename. The result plays the tune of its full root index. Entering a truename
-instead displays the browsed object. For a `tune:` truename, the object line
-contains the interval notation and plays the original melody. The library's
-`Nmr.to_tune()` supports both prefix-relative and absolute interpretations.
-Browser playback runs at 180 BPM, centered on F3 (MIDI 53), rather than
-starting there. Click the truename again while it plays to stop it.
+To name a melody, use the CLI's tune encoder above. To open its result in the
+browser, switch to Name, select `tune`, and paste its truename. The Python
+library's `Nmr.to_tune()` supports both prefix-relative and absolute
+interpretations. Browser playback runs at 180 BPM and defaults to F3 (MIDI 53)
+as the center pitch.
 
 Tunes are ordered by total complexity: one per attack, no extra pitch cost for
 steps from -2 through +2 semitones, and `abs(step)-2` for larger steps,
@@ -261,7 +262,12 @@ nmr --word-file private.txt --export-words normalized-private.txt
 
 `--word-count N` selects the first N validated words. The default vocabulary uses
 1,627 words. `--vocabulary-info` gives its SHA-256 identifier; a recipient can
-require it with `--expect-vocabulary IDENTIFIER`.
+require it with `--expect-vocabulary IDENTIFIER`. When sharing Date or DateTime,
+send the `center_on_zoot` setting too. Both `--json-output` and
+`--vocabulary-info` report it. Pass `--center-on-zoot` for `true` or
+`--no-center-on-zoot` for `false`. For example, `date:the` means
+2027-01-01 with the first flag and 0001-01-01 with the second, even when the
+vocabulary identifier matches. The hosted browser always uses centering.
 
 The bundled vocabulary treats **a/an** as one entry: it displays **an** before
 a vowel letter (`a`, `e`, `i`, `o`, `u`), and **a** otherwise or at the end.
@@ -311,23 +317,15 @@ Apache 2.4 must enable `mod_rewrite` and allow the `FileInfo`, `Indexes`, and
 The page downloads pinned Pyodide 0.29.3 and its Pydantic packages. First load
 requires a connection and a WebAssembly-capable modern browser. The project,
 chess library, and semantic-version library are bundled from the same installation
-that builds the site. Conversion runs locally in a worker. Each text edit updates
-`desc` or `name` in the current URL without a network request or an extra browser history entry.
-Copy or bookmark that URL to share the query; opening it fills the field and runs
-recognition. Spaces appear as `+`, and literal plus signs and other special
-characters are escaped. For example: `/nmr?desc=Tom+Ritchford`.
+that builds the site. Conversion runs locally in a worker. The heading is a button that cycles
+through **Clock**, **Count**, and **Name**. A fresh page starts in Clock.
+Click the date/time to alternate between the live time and its index.
 
-The query is part of the shared URL and is sent to the hosting server when that
-URL is opened or reloaded. The app does not save the input in local storage.
-
-The page has three modes selected by radio buttons: **Name**, **Count**, and
-**Clock**. The heading names the mode. Its centered source, object, playback,
-and controls stay vertically stacked with fixed dimensions across modes.
-Clock starts with date and time on two lines above the current name. Click that
-area to alternate between date/time and its live count. Updates retain the
-previous reading until its replacement is ready. Long content stays within its
-region. Text values omit type prefixes and scale to fit below the heading's font
-size. Playback notation fills the space below its name while preserving its aspect ratio.
+To name a birthday, run the encode command in [Install and try](#install-and-try).
+To recover that birthday in the browser, switch to **Name**, select `date`,
+and paste `date:or each`. A recipient can open
+`/nmr?mode=name&type=real%3Atime%3Adate&value=date%3Aor+each` on the deployed
+site to see the same date. The page uses the default vocabulary and centering.
 
 In Name mode, edit the true name to display its object. The name editor retains
 vocabulary completion with Space, Left/Right, and Up/Down. Select a Type to edit
@@ -347,14 +345,23 @@ Type otherwise, including non-temporal types. Display UTC affects presentation;
 the source uses UTC. Clock plays its first tune immediately. After each tune
 finishes, it waits the shared delay, then selects the tune for the next new
 whole second. The clock display continues updating during playback and the wait.
+All types follows numeric routing, so types occur at different frequencies.
+For example, the 64 UTC seconds immediately before zoot display all 17 types
+and include eight integers. The first 64 seconds starting at zoot display 16
+types, including nine integers and no SemVer values. A playback model starting
+a phrase at the first second of each interval, with the default delay and
+zero worker latency, selects 18 phrases in each interval. Those phrases
+correspond to eight object types before zoot and ten starting at zoot.
 
 The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive
 changes work in Name and Count modes. Clock's object display is read-only.
 
-The always-visible playback area shows the name and notation for the exact tune
-that plays. Selected types play short names; All types plays full names.
-Notation and green highlighting follow the same audio and rendering settings.
+The **Object name** below the displayed value is its canonical truename.
+Copy the words and prefix shown there to send this exact object. A Count or
+Clock index may browse to a different canonical index. The music area has its
+own name, score and playback status. Selected types play short names, and
+All types plays full names. Highlighting defaults to orange.
 The current tune finishes when mode or Type changes. The speaker button starts
 muted and toggles sound without stopping Count or Clock progression.
 Keep last played music in Settings is enabled by default; disabling it
@@ -380,8 +387,14 @@ hidden in Name mode, which remains playable. Pause and mute are independent.
 
 New share links use separate mode and type parameters, an index and increment,
 and a Name value when applicable. Back and Forward restore the new link state.
-Previous URL formats are not supported. Settings are kept in memory for the
-current page session.
+Opening a Clock or running Count link starts progression. To share a fixed
+object with the fewest moving parts, share its **Object name** as plain text.
+A truename is reversible and can reveal a private coordinate or phone number.
+Opening or reloading a link sends the query to the host. The worker processes
+edits locally, and cold starts download runtime assets. Use the installed CLI
+to decode offline.
+
+Settings are kept in memory for the current page session.
 
 Rebuild after source changes before testing the local site. Automated tests do
 not establish audible quality or live visual synchronization. The browser smoke
@@ -397,7 +410,7 @@ from nmr.types.fraction import Frac
 
 engine = Nmr()
 encoded = engine.encode("2/4", "frac")
-assert encoded.truename == "frac:who"
+assert encoded.truename == "frac:his"
 assert engine.decode(encoded.truename).value == "2/4"
 
 explored = engine.decode("pure:to", browse=True)

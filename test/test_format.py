@@ -29,6 +29,21 @@ def test_published_format_fixtures() -> None:
         assert engine.decode(case["truename"]).value == case["value"]
 
 
+def test_readme_uses_the_current_format_examples() -> None:
+    readme = Path(__file__).parents[1].joinpath("README.md").read_text()
+    engine = Nmr()
+    examples = [
+        ("2000-02-29", "date", None),
+        ("2/4", "frac", None),
+        ("e4 e5 Nf3", "chess", None),
+        ("e4 e5 Nf3", "chess", "play"),
+        ("e4 e5 Nf3", "chess", ""),
+        ("9x9:D4 E4 pass pass", "go", None),
+    ]
+    for value, kind, scope in examples:
+        assert engine.encode(value, kind, scope).truename in readme
+
+
 def test_new_categories_preserve_every_established_fixture() -> None:
     pure = ROOT.children[0]
     assert isinstance(pure, Category)

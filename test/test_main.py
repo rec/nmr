@@ -72,8 +72,22 @@ def test_json_pipeline_exposes_canonical_value_and_type() -> None:
     assert result["value"] == "2000-02-29"
     assert result["type"] == "date"
     assert result["canonical"] is True
+    assert result["center_on_zoot"] is True
     assert result["truename"] == "date:or each"
     assert "name" not in result
+
+
+def test_json_output_records_uncentered_dates() -> None:
+    import json
+
+    output = io.StringIO()
+    status = Main(value="date:the", center_on_zoot=False, json_output=True).run(
+        io.StringIO(), output, io.StringIO()
+    )
+    assert status == 0
+    result = json.loads(output.getvalue())
+    assert result["value"] == "0001-01-01"
+    assert result["center_on_zoot"] is False
 
 
 def test_browsing_prints_canonical_truename_to_stderr() -> None:

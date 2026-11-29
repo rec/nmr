@@ -1,4 +1,7 @@
 import json
+import math
+from collections import Counter
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -56,6 +59,54 @@ def test_scoped_count_preserves_source_index_and_wraps_objects(
     assert result["browsed"]["type"] == label
     if label == "time":
         assert result["browsed"]["value"] == "00:00:01"
+        assert engine.decode(result["browsed"]["truename"]).value == "00:00:01"
+
+
+@pytest.mark.parametrize(
+    "start,distinct,integer,semver,played_types",
+    [
+        (-64, 17, 8, 1, 8),
+        (0, 16, 9, 0, 10),
+    ],
+)
+def test_clock_object_sampling_around_zoot(
+    start: int, distinct: int, integer: int, semver: int, played_types: int
+) -> None:
+    epoch = datetime(2027, 1, 1)
+    counts: Counter[str] = Counter()
+    music: Counter[str] = Counter()
+    next_tune = start
+    for offset in range(start, start + 64):
+        result = json.loads(
+            bridge.count(
+                json.dumps(
+                    {
+                        "value": "0",
+                        "source_type": "datetime",
+                        "source_value": (epoch + timedelta(seconds=offset)).isoformat(),
+                    }
+                )
+            )
+        )
+        kind = result["browsed"]["type"]
+        counts[kind] += 1
+        if offset == next_tune:
+            preview = json.loads(
+                bridge.preview_truename(
+                    json.dumps({"value": result["truename"], "root": 53, "bpm": 180})
+                )
+            )
+            duration = max(
+                note["onset"] + note["duration"] for note in preview["playback"]
+            )
+            music[kind] += 1
+            # Model the audio lead-in and shared delay with zero worker latency.
+            next_tune = offset + math.floor(0.05 + duration + 2) + 1
+    assert len(counts) == distinct
+    assert counts["int"] == integer
+    assert counts["semver"] == semver
+    assert music.total() == 18, music
+    assert len(music) == played_types, music
 
 
 @pytest.mark.parametrize("scope", ["", "cards"])

@@ -17,7 +17,7 @@ const { chromium } = require("playwright");
       assert.equal(await page.locator("#sound-toggle").getAttribute("aria-pressed"), "true");
       assert.equal(await page.locator("#description-region, #play, #automatic, #copy-link").count(), 0);
       assert.ok(await page.locator("#workspace").evaluate((i) => i.getBoundingClientRect().bottom <= innerHeight));
-      assert.equal(await page.locator("h1").evaluate((i) => i.getBoundingClientRect().top), 0);
+      assert.equal(await page.locator("h1").evaluate((i) => i.getBoundingClientRect().top), width <= 700 ? 40 : 0);
       assert.equal(await page.locator('[name="mode"]').count(), 0);
       assert.equal(await page.locator("#swap").count(), 0);
       const boxes = () => page.locator("#source-region, #value-display, #playback-area").evaluateAll((items) => items.map((i) => {
@@ -34,6 +34,9 @@ const { chromium } = require("playwright");
         return text && text.scrollHeight <= text.clientHeight && text.scrollWidth <= text.clientWidth;
       });
       assert.equal(await page.locator(".value-text").textContent(), "00:00:01");
+      const objectName = await page.locator("#object-name-row").textContent();
+      assert.match(objectName, /^Object name · time:/);
+      assert.notEqual(objectName, "Object name · " + await page.locator("#source-name").textContent());
       assert.ok(await page.locator(".value-text").evaluate((i) => parseFloat(getComputedStyle(i).fontSize) < parseFloat(getComputedStyle(document.querySelector("h1")).fontSize)));
       assert.equal(await page.locator("#count-value").inputValue(), "86401");
       assert.deepEqual(await boxes(), before);

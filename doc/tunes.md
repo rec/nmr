@@ -287,8 +287,9 @@ Initial tune indices (independent of the word vocabulary):
 
 ## Rendering and playback
 
-Count's score represents the full-index tune that its truename button plays,
-which can differ from the prefix-relative tune in the description. Exact durations
+The music area's score represents the source index. With a selected type,
+the index is relative to that type. With All types, it is the full root index.
+Browsing can give the displayed object a different canonical name. Exact durations
 are split at barlines into notes, rests, dots, ties, and explicit tuplets. The
 score is shown one octave above playback in treble clef. Meter affects engraving
 only. `nmr/web/music_notation.py` generates this plan; VexFlow renders it locally
@@ -297,6 +298,6 @@ through `nmr/web/music-notation.mjs`.
 Each rendered symbol has a beat interval. Playback highlighting uses the audio
 context's elapsed time, converted at the playback tempo, to select the current
 symbol. It continues through rests and tied segments and clears on stop or tune
-completion. Count exposes an enable checkbox and a color picker, with green as
-the default. The tests check timing and SVG selection separately; these checks do
+completion. Settings contains a color picker, with orange as the default.
+The tests check timing and SVG selection separately. These checks do
 not establish audible synchronization in a live browser.

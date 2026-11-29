@@ -9,6 +9,8 @@ modes. Long values scroll inside their regions.
 Edit the true name to display its object. In the name editor,
 Space accepts the suggested word, Left/Right move through completions, and Up/Down
 choose suggestions. Paste a complete name to load it.
+Use the CLI's encode operation to turn a date, coordinate or melody into a
+truename. The browser opens the resulting words in Name mode.
 
 ## Type
 
@@ -27,11 +29,15 @@ each second. Time only and Display UTC are in Settings.
 Entering Clock selects All types. Date and time occupy two lines; click that area
 to show the live count, and click again to return to date/time. You can select a
 specific Type afterward.
+All types follows the catalogue's numeric ordering. Some types occur more
+often, and music selects only some readings because each phrase finishes first.
 
 ## Playback
 
 The speaker button toggles mute and starts muted. Muting leaves progression
-running. The playback area shows the tune's name and notation.
+running. The music area labels its score and name as playing, muted, paused,
+or last played. The Object name below the value is the canonical name to share.
+A wrapped object's canonical name can differ from the name used for music.
 Changing mode or Type lets the current tune finish. Keep last played music in Settings controls
 whether the last name and score remain visible after playback.
 
@@ -45,4 +51,10 @@ energy stay steady instead of fading the bright part of the sound in and out.
 Slower changes move the stereo position and a quiet short echo across tunes.
 Note timings and volume envelopes stay the
 same; the echo adds a short tail. Switch Evolve off for a fixed triangle-like tone.
-The address bar contains a link to the current source, mode, type, index, and increment.
+## Sharing
+
+Copy the Object name as plain text to share a fixed value. Truenames are
+reversible, including names for private phone numbers or locations. Copy the
+address bar to share a view. Opening or reloading that link sends its query
+to the host. Conversion runs locally after the browser downloads its runtime.
+The installed CLI can decode offline.

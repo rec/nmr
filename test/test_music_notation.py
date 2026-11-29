@@ -79,7 +79,7 @@ def test_preview_limits_report_instead_of_rounding() -> None:
         score_plan(tune, 53, "middle", TimeSignature())
 
 
-def test_count_score_matches_the_full_index_tune_played_by_count() -> None:
+def test_count_object_score_matches_the_decoded_tune() -> None:
     engine = Nmr()
     index = engine.truename_index(engine.encode("@1 2@1", "tune", scope="").truename)
     result = json.loads(
@@ -96,5 +96,5 @@ def test_count_score_matches_the_full_index_tune_played_by_count() -> None:
     )
     assert result["display"]["kind"] == "tune"
     assert result["display"]["score"] == score_plan(
-        Tune.from_index(index), 55, "end", TimeSignature(top=7, bottom=8)
+        Tune.from_text("@1 2@1"), 55, "end", TimeSignature(top=7, bottom=8)
     )

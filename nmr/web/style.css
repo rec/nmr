@@ -71,7 +71,7 @@ main {
   padding: 0 24px 12px;
   height: min(100dvh, 740px);
   display: grid;
-  grid-template-rows: minmax(0, 96px) minmax(0, 240px) minmax(0, 240px) minmax(0, 100px) 20px;
+  grid-template-rows: minmax(0, 96px) minmax(0, 240px) minmax(0, 212px) 20px minmax(0, 120px) 20px;
   gap: 8px;
 }
 h1 {
@@ -139,18 +139,25 @@ select { font: inherit; color: inherit; max-width: 100%; border: 1px solid #9aac
 #clock-time #clock-date { font-size: min(64px, 10cqw, 48cqh); }
 #workspace[data-mode="clock"] #source-name { height: 40px; padding: 0; font-size: clamp(24px, 3vw, 32px); line-height: 40px; white-space: nowrap; }
 #message { margin: 0; overflow: auto; color: #8b3328; font-size: 14px; text-align: center; }
-#playback-area { display: grid; grid-template-rows: minmax(0, 36px) minmax(0, 1fr); border: 1px solid #bdc9bc; border-radius: 12px; padding: 4px 8px; text-align: center; }
+#object-name-row { overflow: auto; text-align: center; font-size: 14px; }
+#playback-status { margin: 0; font-size: 14px; }
+#playback-area { display: grid; grid-template-rows: 21px minmax(0, 36px) minmax(0, 1fr); border: 1px solid #bdc9bc; border-radius: 12px; padding: 4px 8px; text-align: center; }
 #playing-name { margin: 0; overflow: auto; overflow-wrap: anywhere; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; }
 #playing-score { min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 #playing-score svg { width: 100%; height: 100%; }
 #score-highlight-color { width: 40px; height: 28px; padding: 0; }
 @media (max-width: 700px) {
-  main { padding: 0 12px 12px; }
+  main { padding: 40px 12px 12px; }
   #settings-controls { top: 4px; right: 8px; gap: 0; }
   #pause-toggle, #sound-toggle, #settings-toggle, #help-toggle { width: 32px; height: 32px; }
   #type { top: 4px; left: 8px; }
-  h1 { font-size: 81.6px; }
+  h1 { font-size: clamp(42px, 16vw, 81.6px); }
   .card-layout { padding: 8px; }
   .card-deck { gap: 2px; }
   .deck-card { padding: 2px; font-size: 14px; }
+}
+@media (max-width: 250px) {
+  main { padding-top: 76px; }
+  #settings-controls { top: 40px; }
+  #settings-panel { right: 8px; width: calc(100vw - 16px); }
 }

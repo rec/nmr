@@ -33,6 +33,8 @@ const displayUTC = document.querySelector("#clock-display-utc");
 const retain = document.querySelector("#retain-playback");
 const evolve = document.querySelector("#evolve");
 const playingName = document.querySelector("#playing-name");
+const playbackStatus = document.querySelector("#playback-status");
+const objectName = document.querySelector("#object-name-row");
 const score = document.querySelector("#playing-score");
 const scoreTop = document.querySelector("#score-top");
 const scoreBottom = document.querySelector("#score-bottom");
@@ -52,6 +54,8 @@ let loading = Promise.resolve(null);
 let playback = null;
 let ended = null;
 let playingBpm = presentation.bpm;
+let tuneActive = false;
+let playbackUnavailable = false;
 let ready = false;
 let player;
 try {
@@ -60,7 +64,7 @@ try {
     const resolve = ended;
     ended = null;
     resolve?.();
-    if (!retain.checked) clearPlayback();
+    finishPlayback();
   }, (seconds) => highlightScore(score, seconds, playingBpm));
 } catch (error) {
   console.error("Audio is unavailable in this browser.", error);
@@ -89,7 +93,26 @@ player?.setVolume(0, 0);
 player?.setEvolution(evolve.checked);
 
 function report(error) { message.textContent = error.message; console.error(error); }
-function clearPlayback() { playingName.textContent = ""; score.replaceChildren(); }
+function clearObject() {
+  display.clear();
+  objectName.textContent = "";
+  sourceName.textContent = "";
+}
+function clearPlayback() { playingName.textContent = ""; score.replaceChildren(); updatePlaybackStatus(); }
+function updatePlaybackStatus() {
+  const status = !playingName.textContent ? "" : playbackUnavailable ? "Audio unavailable"
+    : !tuneActive ? "Last played"
+    : (paused || clockResumeAt !== null) && mode !== "name" ? "Paused"
+    : muted ? "Playing (muted)"
+    : !player.playing || player.context.state !== "running" ? "Preview (silent)"
+    : "Playing";
+  if (playbackStatus.textContent !== status) playbackStatus.textContent = status;
+}
+function finishPlayback() {
+  tuneActive = false;
+  if (retain.checked) updatePlaybackStatus();
+  else clearPlayback();
+}
 function renderName() { typed.textContent = editor?.text || ""; guessed.textContent = editor?.guessed || ""; }
 function fitValueText() {
   const text = display.container.querySelector(".value-text");
@@ -129,10 +152,10 @@ function refresh(push = false, reading = null) {
   if (mode === "name") {
     renderName();
     payload = { mode: "truename", value: editor.accepted, type_name: type.value };
-    if (!payload.value) { display.clear(); sourceName.textContent = ""; message.textContent = ""; loading = Promise.resolve(null); return; }
+    if (!payload.value) { clearObject(); message.textContent = ""; loading = Promise.resolve(null); return; }
     action = "recognize";
   } else {
-    if (!/^[0-9]+$/.test(field.value)) { display.clear(); sourceName.textContent = ""; message.textContent = ""; loading = Promise.resolve(null); return; }
+    if (!/^[0-9]+$/.test(field.value)) { clearObject(); message.textContent = ""; loading = Promise.resolve(null); return; }
     payload = { value: field.value, type_name: type.value, ...settings() };
     if (mode === "clock") {
       reading ||= paused && clockSnapshot || clockReading(new Date(), timeOnly.checked, displayUTC.checked);
@@ -145,9 +168,14 @@ function refresh(push = false, reading = null) {
     if (revision !== version) return null;
     if (mode === "clock" && paused && !pausedAtRequest) return null;
     const name = result.full_truename || result.truename;
-    if (!name) { message.textContent = result.message || result.browse_error || ""; return null; }
+    if (!name) {
+      clearObject();
+      message.textContent = result.message || result.browse_error || "";
+      return null;
+    }
     current = { ...result, truename: name };
-    sourceName.textContent = name;
+    const canonical = result.browsed?.truename;
+    sourceName.textContent = name === canonical ? "" : name;
     if (mode === "clock") {
       clockSnapshot = reading;
       field.value = result.index;
@@ -157,6 +185,7 @@ function refresh(push = false, reading = null) {
       time.dateTime = reading.value;
     }
     display.show(result.display);
+    objectName.textContent = canonical ? `Object name · ${canonical}` : "";
     fitValueText();
     if (mode === "clock") {
       for (const button of display.container.querySelectorAll("button")) button.disabled = true;
@@ -165,7 +194,13 @@ function refresh(push = false, reading = null) {
     if (mode === "name") playCurrent().catch(report);
     message.textContent = result.browse_error || "";
     return current;
-  }).catch((error) => { if (revision === version) report(error); return null; });
+  }).catch((error) => {
+    if (revision === version) {
+      clearObject();
+      report(error);
+    }
+    return null;
+  });
 }
 function playCurrent() {
   if (paused && mode !== "name") return Promise.resolve();
@@ -184,14 +219,21 @@ function playCurrent() {
   }).then((result) => {
     if (!result || revision !== version) return;
     const { item, music } = result;
-    if (music.playback_error) throw new Error(music.playback_error);
     // TunePlayer.play stops its previous voices before starting the new tune.
-    if (player.context.state === "running" || paused && mode !== "name") player.play(music.playback);
+    if (!music.playback_error && (player.context.state === "running" || paused && mode !== "name")) player.play(music.playback);
     playingBpm = render.bpm;
     playingName.textContent = item.truename;
     score.replaceChildren();
     if (music.score) drawScore(score, music.score);
     else score.textContent = music.score_error || "";
+    playbackUnavailable = Boolean(music.playback_error);
+    if (playbackUnavailable) {
+      updatePlaybackStatus();
+      report(new Error(music.playback_error));
+      return;
+    }
+    tuneActive = true;
+    updatePlaybackStatus();
     // Browsers suspend audio before the first gesture; muted Count still advances.
     if (player.context.state !== "running" && !(paused && mode !== "name")) {
       const duration = Math.max(0, ...music.playback.map((i) => i.onset + i.duration));
@@ -204,13 +246,13 @@ function playCurrent() {
             setTimeout(finish, Math.min(remaining, 2147483647));
             return;
           }
-          if (!retain.checked) clearPlayback();
+          finishPlayback();
           resolve();
         };
         finish();
       });
     }
-    if (!player.playing) { if (!retain.checked) clearPlayback(); return; }
+    if (!player.playing) { finishPlayback(); return; }
     return new Promise((resolve) => { ended = resolve; });
   }).finally(() => {
     playback = null;
@@ -233,7 +275,8 @@ function activate(push = false) {
   clockReadingButton.hidden = mode !== "clock";
   sourceName.hidden = mode === "name";
   pause.hidden = mode === "name";
-  if (player && paused) (mode === "name" ? player.unlock() : player.context.suspend()).catch(report);
+  updatePlaybackStatus();
+  if (player && paused) (mode === "name" ? player.unlock() : player.context.suspend()).then(updatePlaybackStatus).catch(report);
   refresh(push);
   if (mode === "count" && ready && !paused && increment.value && increment.validity.valid) runner.start();
   if (mode === "clock" && ready && !paused && !playback) playCurrent().catch(report);
@@ -271,7 +314,8 @@ sound.addEventListener("click", () => {
   muted = !muted;
   sound.setAttribute("aria-pressed", String(muted));
   player.setVolume(muted ? 0 : 1, 0.02);
-  if (!muted && !(paused && mode !== "name") && clockResumeAt === null) player.unlock().catch(report);
+  if (!muted && !(paused && mode !== "name") && clockResumeAt === null) player.unlock().then(updatePlaybackStatus).catch(report);
+  updatePlaybackStatus();
 });
 pause.addEventListener("click", () => {
   paused = !paused;
@@ -288,11 +332,12 @@ pause.addEventListener("click", () => {
       const now = Date.now();
       clockResumeAt = now + 1000 - now % 1000;
     } else if (mode === "count") {
-      player?.unlock().catch(report);
+      player?.unlock().then(updatePlaybackStatus).catch(report);
       if (runner.running) runner.resume();
       else if (increment.value && increment.validity.valid && /^[0-9]+$/.test(field.value)) runner.start();
     }
   }
+  updatePlaybackStatus();
 });
 retain.addEventListener("change", () => { if (!retain.checked && !player?.playing) clearPlayback(); });
 evolve.addEventListener("change", () => player?.setEvolution(evolve.checked));
@@ -342,7 +387,7 @@ function tick() {
     const resuming = clockResumeAt !== null && Date.now() >= clockResumeAt;
     if (resuming) {
       clockResumeAt = null;
-      player?.unlock().catch(report);
+      player?.unlock().then(updatePlaybackStatus).catch(report);
     }
     const reading = clockReading(new Date(), timeOnly.checked, displayUTC.checked);
     refresh(false, reading);

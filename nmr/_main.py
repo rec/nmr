@@ -55,6 +55,7 @@ class Main(BaseModel, frozen=True):
                 json.dumps(
                     {
                         "identifier": engine.identifier,
+                        "center_on_zoot": engine.center_on_zoot,
                         "words": engine.count,
                         "maximum_payload_words": engine.count,
                     }
@@ -90,7 +91,16 @@ class Main(BaseModel, frozen=True):
                 status = 1
             else:
                 if self.json_output:
-                    print(result.model_dump_json(), file=output)
+                    print(
+                        json.dumps(
+                            {
+                                **result.model_dump(),
+                                "center_on_zoot": engine.center_on_zoot,
+                            },
+                            ensure_ascii=False,
+                        ),
+                        file=output,
+                    )
                 else:
                     print(
                         result.truename if self.operation == "encode" else result.value,
