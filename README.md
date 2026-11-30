@@ -113,6 +113,7 @@ name, distinctions that survive decoding, and the limits of coverage.
 | `chess` | Legal SAN/UCI sequence or PGN main line from the standard starting position; output uses UCI. |
 | `go` | Legal Go sequence from an empty 19×19 (default), 9×9, or 13×13 board. |
 | `cards` | Every ordering of a 52-card deck, described by changed-position cycles; `()` is the ordered deck. |
+| `color` | Opaque sRGB with three eight-bit channels. Accepts `#RGB` or `#RRGGBB` and returns lowercase six-digit hex. |
 | `tune` | Monophonic melody and rhythm, using successive semitone steps and exact beat durations. |
 | `string` | Unicode text, preserving case and allowed spaces; excludes U+0000–001F, U+007F–009F, and surrogates. The empty string is supported. No Unicode normalization is applied. |
 
@@ -245,6 +246,21 @@ the examples in `plan/tunes.md`; these are measurements, not general bounds.
 Prefixes remove type-routing overhead but cannot eliminate the information in
 the value. A phone fits in four payload words in the example above.
 
+Color uses `play:color`. Its index is the RGB value read as a 24-bit integer
+in red, green, blue byte order. Indices start at 0 for `#000000` and end at
+16,777,215 for `#ffffff`. Browsing wraps at 16,777,216. Use quotes around the
+hex value in a shell command.
+
+```sh
+nmr --operation encode --type color --value '#AbC'
+# color:to front blue
+nmr --value 'color:to front blue'
+# #aabbcc
+```
+
+In the browser, select Color to see its swatch and exact hex value in Name,
+Count, or Clock.
+
 ## Your own vocabulary
 
 Use a UTF-8 file with one word per line. Order matters. Empty lines and lines
@@ -346,12 +362,12 @@ the source uses UTC. Clock plays its first tune immediately. After each tune
 finishes, it waits the shared delay, then selects the tune for the next new
 whole second. The clock display continues updating during playback and the wait.
 All types follows numeric routing, so types occur at different frequencies.
-For example, the 64 UTC seconds immediately before zoot display all 17 types
-and include eight integers. The first 64 seconds starting at zoot display 16
+For example, the 64 UTC seconds immediately before zoot display all 18 types
+and include eight integers. The first 64 seconds starting at zoot display 17
 types, including nine integers and no SemVer values. A playback model starting
 a phrase at the first second of each interval, with the default delay and
 zero worker latency, selects 18 phrases in each interval. Those phrases
-correspond to eight object types before zoot and ten starting at zoot.
+correspond to eight object types before zoot and eleven starting at zoot.
 
 The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive

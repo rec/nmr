@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from .category import Category, label
 from .nmr import Nmr
+from .types.color import HEX_COLOR
 
 
 class Recognition(BaseModel, frozen=True):
@@ -61,6 +62,7 @@ def describe_input(value: str, engine: Nmr) -> Recognition:
 
 
 PATTERNS: list[tuple[str, str]] = [
+    (HEX_COLOR, "color"),
     (r"-?[0-9]+", "int"),
     (r"[+-]?[0-9]+\s*/\s*[+-]?[0-9]+", "frac"),
     (r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "date"),

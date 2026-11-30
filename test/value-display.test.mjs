@@ -85,6 +85,13 @@ test("cards display all 52 labels and only swap after two distinct selections", 
   assert.deepEqual(actions, [{ action: "swap", first: 0, second: 51 }]);
 }));
 
+test("Color displays a swatch beside its exact hex value", () => display((view, root) => {
+  view.show({ kind: "color", value: "#aabbcc" });
+  const [swatch, label] = root.children[0].children;
+  assert.equal(swatch.style.backgroundColor, "#aabbcc");
+  assert.equal(label.textContent, "#aabbcc");
+}));
+
 test("text displays quote strings and disappear when there is no decoded object", () => display((view, root) => {
   view.show({ kind: "text", type: "string", value: "" });
   assert.equal(root.children[0].textContent, '""');

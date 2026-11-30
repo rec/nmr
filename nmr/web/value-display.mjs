@@ -24,6 +24,7 @@ export class ValueDisplay {
     if (value.kind === "chess") this.chess(value);
     else if (value.kind === "go") this.go(value);
     else if (value.kind === "cards") this.cards(value);
+    else if (value.kind === "color") this.color(value.value);
     else if (value.kind === "tune") {
       if (value.error) this.container.append(node("p", value.error));
       else drawScore(this.container, value.score);
@@ -32,6 +33,14 @@ export class ValueDisplay {
   }
   highlight(seconds, bpm) {
     highlightScore(this.container, seconds, bpm);
+  }
+  color(hex) {
+    const layout = node("div", "", "color-display");
+    const swatch = node("span", "", "color-swatch");
+    swatch.style.backgroundColor = hex;
+    swatch.setAttribute("aria-hidden", "true");
+    layout.append(swatch, node("code", hex));
+    this.container.append(layout);
   }
   controls(value) {
     const controls = node("div", "", "value-board-controls");

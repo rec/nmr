@@ -19,6 +19,7 @@ These examples use the same vocabulary, type, scope, and codec settings.
 | Chess | `e4 e5 Nf3` and `e2e4 e7e5 g1f3` | Different legal histories ending on the same board |
 | Go | `D4 E4` and `19x19:D4 E4` | `9x9:D4 E4` and `19x19:D4 E4` |
 | Cards | `(4 3)(2 1)` and `(1 2) (3 4)` | `(1 2 3)` and `(1 3 2)` |
+| Color | `#AbC` and `#aabbcc` | `#aabbcc` and `#aabbcd` |
 | Tune | `@1 2@1/2` and `@1 2@2/4` | A two-semitone step and a fourteen-semitone step |
 | String | The exact same Unicode code points | `A` and `a`, or a precomposed accented letter and its decomposed spelling |
 

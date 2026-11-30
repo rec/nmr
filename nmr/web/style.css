@@ -63,6 +63,8 @@ body { margin: 0; }
 .deck-card.red { color: #aa302e; }
 .deck-card[aria-pressed="true"] { outline: 3px solid #aa7216; outline-offset: -3px; }
 #value-display button:focus-visible { outline: 3px solid #245d50; outline-offset: -3px; }
+.color-display { display: flex; align-items: center; gap: 12px; font-size: clamp(16px, 7cqh, 28px); }
+.color-swatch { width: min(32cqw, 65cqh, 160px); aspect-ratio: 1; border: 1px solid #9aac9d; border-radius: 6px; }
 .world-map { width: 100%; height: 100%; }
 .world-map-marker { fill: #d43032; stroke: white; stroke-width: 1; vector-effect: non-scaling-stroke; }
 main {

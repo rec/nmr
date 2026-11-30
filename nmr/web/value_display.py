@@ -53,6 +53,8 @@ def display_value(kind: str, value: str) -> dict[str, object]:
         for card, destination in enumerate(permutation):
             deck[destination] = card
         return {"kind": kind, "cards": deck}
+    if kind == "color":
+        return {"kind": kind, "value": value}
     if kind == "latlong":
         latitude, longitude = (float(i) for i in value.split(","))
         return {"kind": kind, "latitude": latitude, "longitude": longitude}
