@@ -169,8 +169,9 @@ export class TunePlayer {
         voice.setPeriodicWave(this.waves[index]);
         voice.frequency.value = 440 * 2 ** ((event.pitch - 69) / 12);
         gain.gain.setValueAtTime(0, onset);
-        gain.gain.linearRampToValueAtTime(1, onset + edge);
-        gain.gain.setValueAtTime(1, end - edge);
+        const peak = event.gain ?? 1;
+        gain.gain.linearRampToValueAtTime(peak, onset + edge);
+        gain.gain.setValueAtTime(peak, end - edge);
         gain.gain.linearRampToValueAtTime(0, end);
         voice.connect(gain).connect(input);
         voice.onended = () => {

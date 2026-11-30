@@ -65,8 +65,8 @@ def test_scoped_count_preserves_source_index_and_wraps_objects(
 @pytest.mark.parametrize(
     "start,distinct,integer,semver,played_types",
     [
-        (-64, 18, 8, 1, 8),
-        (0, 17, 9, 0, 11),
+        (-64, 19, 8, 1, 9),
+        (0, 18, 9, 0, 11),
     ],
 )
 def test_clock_object_sampling_around_zoot(

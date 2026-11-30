@@ -6,7 +6,9 @@ import chess
 from pydantic import BaseModel, Field
 
 from ..types.cards import Cards, rank_permutation, unrank_permutation
+from ..types.chord import parse_pitches
 from ..types.go import GoBoard
+from .music_notation import TimeSignature, chord_score
 
 
 class ValueAction(BaseModel, frozen=True):
@@ -16,7 +18,18 @@ class ValueAction(BaseModel, frozen=True):
     second: int = Field(default=0, ge=0, lt=52)
 
 
-def display_value(kind: str, value: str) -> dict[str, object]:
+def display_value(
+    kind: str, value: str, meter: TimeSignature | None = None
+) -> dict[str, object]:
+    if kind == "chord":
+        try:
+            return {
+                "kind": "chord",
+                "value": value,
+                "score": chord_score(parse_pitches(value), meter or TimeSignature()),
+            }
+        except ValueError as error:
+            return {"kind": "chord", "value": value, "error": str(error)}
     if kind == "chess":
         board = chess.Board()
         for token in value.split():

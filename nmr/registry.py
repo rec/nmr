@@ -3,6 +3,7 @@
 from .category import Category
 from .types.cards import Cards
 from .types.chess import Chess
+from .types.chord import Chord
 from .types.color import Color
 from .types.fraction import Frac
 from .types.go import Go
@@ -32,6 +33,9 @@ ROOT = Category(
         Category("id", String, Uuid, Semver),
     ),
     Category(
-        "play", Category("game", Chess, Go, Cards), Category("music", Tune), Color
+        "play",
+        Category("game", Chess, Go, Cards),
+        Category("music", Tune, Chord),
+        Color,
     ),
 )

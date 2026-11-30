@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from .category import Category, label
 from .nmr import Nmr
+from .types.chord import PITCH
 from .types.color import HEX_COLOR
 
 
@@ -81,6 +82,7 @@ PATTERNS: list[tuple[str, str]] = [
     (r"v?[0-9]+\.[0-9]+\.[0-9]+(?:[-+].+)?", "semver"),
     (r"[0-9Xx]+(?:-[0-9Xx]+)+", "isbn"),
     (r"@.+", "tune"),
+    (rf"{PITCH}(?:\s+{PITCH})+", "chord"),
     (r"(?:\([^()]*\)\s*)+", "cards"),
     (r"(?:9x9|13x13|19x19):.*", "go"),
     (r"(?:[a-h][1-8].*|[KQRBN][a-h1-8x].*|O-O.*)", "chess"),

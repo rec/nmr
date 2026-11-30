@@ -44,11 +44,16 @@ For cost `c` and `n` voices there are `m = n-1` gaps and `Q = c - 2*(n-2)` octav
 
 Rank by adding the sizes of preceding layers, voice counts and band tuples. Rank a band tuple by counting the weak compositions under each possible prefix. For the final base-12 block, use digit positions in the fourths lists. At each digit `d` with suffix block size `B`, its offset is `d*B + t` for even `d`, or `d*B + B-1-t` for odd `d`, where `t` is the recursively ranked suffix. Invert with division and remainder, undoing the reflection before reading the next digit. Rebuild the pitches from the bass and gaps, then normalize once. Neither direction needs a catalogue of earlier chords.
 
-## Decide the ordering by listening before allocating a slot
+## Implementation and listening checks
+
+The first implementation uses the two-unit extra-voice cost and the
+`play:music:chord` slot. Browser chord previews sound for one beat, and
+the codec accepts costs through 8,192. The listening trials below remain
+useful for evaluating the ordering.
 
 1. Check round trips exhaustively through the compact-triad layer. Include octave shifts in both directions, reordered inputs, enharmonic spellings, octave doublings, inversions, and both sides of the median boundary. Verify uniqueness, the layer counts and first/last entries in reflected blocks.
 2. Measure where root-position major and minor triads, open fifths, suspended chords, dominant sevenths, and open voicings land. Record their scoped word lengths. Compare extra-voice costs one and two. Equal-cost chromatic intervals give simple counting, but may put familiar harmonies too far back.
 3. Audition consecutive runs at a fixed instrument, tempo and loudness. Include the first dyads, index 288, an inner reversal, a bass change and a cost boundary. Compare the fourths walk with chromatic order over exactly the same voicings. Record shared pitch classes and minimum total semitone motion after allowing a whole-chord octave shift. Compare equal voice counts for that motion measure. Listen separately for harmonic continuity and distracting register jumps.
-4. Once the ordering is chosen, freeze representative index/name fixtures, allocate Chord under music, and connect the codec to canonical decode, browsing and Count. Use an explicit pitch-list input and a canonical low-to-high spelling. Show the simultaneous notes on one staff and audition them together. Check scoped Chord playback and the existing full-index tune projection separately.
+4. Check scoped Chord playback and the full-index tune projection separately. Use the same source truename for both, and verify that each score represents the pitches it plays.
 
 Additional work beyond the prompt: None.

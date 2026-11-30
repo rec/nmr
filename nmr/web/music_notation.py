@@ -1,5 +1,6 @@
 """Exact engraving plans in quarter-note beats, shared with tune playback."""
 
+from collections.abc import Iterable
 from fractions import Fraction
 from typing import Literal
 
@@ -25,19 +26,36 @@ def score_plan(
     Unusually tiny durations use an explicit tuplet rather than rounding.
     """
     tune.playback(root=root, bpm=180, position=position)
-    events = tune.events(root=root, position=position)
+    return engrave(
+        (
+            (
+                Fraction(str(i["onset"])),
+                Fraction(str(i["duration"])),
+                int(i["pitch"]) + 12,
+            )
+            for i in tune.events(root=root, position=position)
+        ),
+        meter,
+    )
+
+
+def chord_score(pitches: list[int], meter: TimeSignature) -> dict[str, object]:
+    if pitches[0] < 0 or pitches[-1] > 127:
+        raise ValueError("Chord pitches are outside the MIDI preview range (0–127)")
+    return engrave([(Fraction(0), Fraction(1), pitches)], meter)
+
+
+def engrave(
+    events: Iterable[tuple[Fraction, Fraction, int | list[int]]],
+    meter: TimeSignature,
+) -> dict[str, object]:
     measures: list[list[dict[str, object]]] = [[]]
     bar = Fraction(4 * meter.top, meter.bottom)
     cursor = Fraction(0)
     end = Fraction(0)
     count = 0
-    for attack, event in enumerate(events):
-        onset = Fraction(str(event["onset"]))
-        spans = [
-            (onset - end, None),
-            (Fraction(str(event["duration"])), event["pitch"]),
-        ]
-        for duration, pitch in spans:
+    for attack, (onset, length_in_beats, pitches) in enumerate(events):
+        for duration, pitch in [(onset - end, None), (length_in_beats, pitches)]:
             continuation = False
             while duration:
                 if cursor == bar:
@@ -67,7 +85,7 @@ def score_plan(
                         )
                 measures[-1].append(
                     {
-                        "pitch": int(pitch) + 12 if pitch is not None else None,
+                        "pitches" if isinstance(pitch, list) else "pitch": pitch,
                         "duration": str(actual),
                         "glyph": glyph,
                         "dots": dots,
@@ -80,7 +98,7 @@ def score_plan(
                 duration -= actual
                 cursor += actual
                 count += 1
-        end = onset + Fraction(str(event["duration"]))
+        end = onset + length_in_beats
     return {
         "top": str(meter.top),
         "bottom": meter.bottom,

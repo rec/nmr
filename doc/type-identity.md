@@ -21,6 +21,7 @@ These examples use the same vocabulary, type, scope, and codec settings.
 | Cards | `(4 3)(2 1)` and `(1 2) (3 4)` | `(1 2 3)` and `(1 3 2)` |
 | Color | `#AbC` and `#aabbcc` | `#aabbcc` and `#aabbcd` |
 | Tune | `@1 2@1/2` and `@1 2@2/4` | A two-semitone step and a fourteen-semitone step |
+| Chord | `G3 C3 E3` and `C4 E4 G4` | `C4 E4 G4` and the inversion `E4 G4 C5` |
 | String | The exact same Unicode code points | `A` and `a`, or a precomposed accented letter and its decomposed spelling |
 
 ## Three limits

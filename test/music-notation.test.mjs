@@ -72,6 +72,27 @@ test("VexFlow engraves dotted durations, triplets, rests, accidentals and cross-
   }
 });
 
+test("a chord engraves and highlights simultaneous pitches as one attack", async () => {
+  const oldDocument = globalThis.document;
+  const oldFlow = globalThis.VexFlow;
+  globalThis.document = document;
+  globalThis.VexFlow = require("../nmr/web/vexflow.js");
+  try {
+    const container = new Element("div");
+    const chord = { pitches: [60, 64, 67], duration: "1", glyph: "4", dots: 0, ratio: [1, 1], attack: 0, tie: false };
+    await drawScore(container, { top: "4", bottom: 4, clef: "treble", measures: [[chord]] });
+    assert.equal(container.firstElementChild.firstElementChild.tag, "svg");
+    highlightScore(container, 0);
+    const attacks = elements.filter((i) => i.attributes["playing-symbol"]);
+    assert.equal(attacks.length, 1);
+    assert.equal(attacks[0].children.filter((i) => i.getAttribute("class")?.includes("notehead")).length, 3);
+    highlightScore(container, null);
+  } finally {
+    globalThis.document = oldDocument;
+    globalThis.VexFlow = oldFlow;
+  }
+});
+
 test("a stale score waiting for fonts cannot overwrite another value", async () => {
   const oldDocument = globalThis.document;
   globalThis.document = document;

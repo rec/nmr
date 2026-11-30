@@ -22,8 +22,8 @@ export function drawScore(container, score) {
     const vf = globalThis.VexFlow;
     const widths = score.measures.map((i, index) => Math.max(180, i.length * 65 + (index ? 35 : 130 + score.top.length * 20)));
     const renderer = new vf.Renderer(frame, vf.Renderer.Backends.SVG);
-    const pitches = score.measures.flat().filter((i) => i.pitch !== null).map((i) =>
-      7 * (Math.floor(i.pitch / 12) - 1) + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][i.pitch % 12]);
+    const pitches = score.measures.flat().flatMap(notePitches).map((pitch) =>
+      7 * (Math.floor(pitch / 12) - 1) + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pitch % 12]);
     const bottomLine = score.clef === "bass" ? 18 : 30;
     const above = Math.max(0, Math.max(...pitches) - bottomLine - 8) * 5;
     const below = Math.max(0, bottomLine - Math.min(...pitches)) * 5;
@@ -47,11 +47,17 @@ export function drawScore(container, score) {
       bottom = Math.max(bottom, stave.getYForLine(4) + 20);
       const notes = measure.map((i) => {
         const names = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
-        const key = i.pitch === null ? (score.clef === "bass" ? "d/3" : "b/4") : `${names[i.pitch % 12]}/${Math.floor(i.pitch / 12) - 1}`;
-        const note = new vf.StaveNote({ clef: score.clef, keys: [key], duration: i.glyph + "d".repeat(i.dots) + (i.pitch === null ? "r" : "") });
+        const pitches = notePitches(i);
+        const keys = pitches.map((pitch) => `${names[pitch % 12]}/${Math.floor(pitch / 12) - 1}`);
+        const rest = keys.length === 0;
+        if (rest) keys.push(score.clef === "bass" ? "d/3" : "b/4");
+        const note = new vf.StaveNote({ clef: score.clef, keys, duration: i.glyph + "d".repeat(i.dots) + (rest ? "r" : "") });
         for (let dot = 0; dot < i.dots; dot++) vf.Dot.buildAndAttach([note], { all: true });
-        if (i.tie) ties.push(new vf.StaveTie({ firstNote: previous.get(i.attack), lastNote: note, firstIndexes: [0], lastIndexes: [0] }));
-        if (i.pitch !== null) previous.set(i.attack, note);
+        if (i.tie) {
+          const indexes = keys.map((_, index) => index);
+          ties.push(new vf.StaveTie({ firstNote: previous.get(i.attack), lastNote: note, firstIndexes: indexes, lastIndexes: indexes }));
+        }
+        if (!rest) previous.set(i.attack, note);
         return note;
       });
       const tuplets = [];
@@ -88,4 +94,8 @@ export function drawScore(container, score) {
     frame.textContent = `Notation unavailable: ${error.message}`;
     console.error(error);
   });
+}
+
+function notePitches(symbol) {
+  return symbol.pitches ?? (symbol.pitch === null ? [] : [symbol.pitch]);
 }

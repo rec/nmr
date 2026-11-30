@@ -25,8 +25,8 @@ export class ValueDisplay {
     else if (value.kind === "go") this.go(value);
     else if (value.kind === "cards") this.cards(value);
     else if (value.kind === "color") this.color(value.value);
-    else if (value.kind === "tune") {
-      if (value.error) this.container.append(node("p", value.error));
+    else if (value.kind === "tune" || value.kind === "chord") {
+      if (value.error) this.container.append(node("p", value.value ? `${value.value} · ${value.error}` : value.error));
       else drawScore(this.container, value.score);
     }
     else this.container.append(node("pre", describeObject(value), "value-text"));

@@ -115,6 +115,7 @@ name, distinctions that survive decoding, and the limits of coverage.
 | `cards` | Every ordering of a 52-card deck, described by changed-position cycles; `()` is the ordered deck. |
 | `color` | Opaque sRGB with three eight-bit channels. Accepts `#RGB` or `#RRGGBB` and returns lowercase six-digit hex. |
 | `tune` | Monophonic melody and rhythm, using successive semitone steps and exact beat durations. |
+| `chord` | Two or more simultaneous pitches such as `C4 E4 G4`, with whole-chord octave shifts treated as equivalent. |
 | `string` | Unicode text, preserving case and allowed spaces; excludes U+0000–001F, U+007F–009F, and surrogates. The empty string is supported. No Unicode normalization is applied. |
 
 String character indices count `a`–`z`, then `A`–`Z`, then the remaining allowed
@@ -261,6 +262,32 @@ nmr --value 'color:to front blue'
 In the browser, select Color to see its swatch and exact hex value in Name,
 Count, or Clock.
 
+## Chords
+
+```sh
+nmr --operation encode --type chord --value 'G3 C3 E3'
+# chord:adult
+nmr --value 'chord:adult'
+# C4 E4 G4
+```
+
+Input pitches use letter names, optional sharps or flats, and signed octave
+numbers. Decoding prints pitches from low to high with sharps. Chord ignores
+entry order and merges identical pitches. It preserves inversions and octave
+doublings. A whole-chord octave shift places the exact median of the pitches
+in the range from C4 inclusive to C5 exclusive.
+
+Each voice beyond the first two adds two units of complexity. Every complete
+extra octave of spacing between adjacent pitches adds one. Within a group
+of equally spaced octave bands, the interval choices follow the circle of
+fourths in alternating directions. The codec accepts costs through 8,192.
+The complete ordering and inverse are in [the Chord plan](plan/chord.md).
+
+In the browser, select Chord to hear all notes sound together for one beat
+at their normalized register. The score shows the same pitches. Voicings
+outside the MIDI preview range can still be encoded and decoded. In All types,
+a displayed Chord uses the full-index tune projection for playback.
+
 ## Your own vocabulary
 
 Use a UTF-8 file with one word per line. Order matters. Empty lines and lines
@@ -362,12 +389,12 @@ the source uses UTC. Clock plays its first tune immediately. After each tune
 finishes, it waits the shared delay, then selects the tune for the next new
 whole second. The clock display continues updating during playback and the wait.
 All types follows numeric routing, so types occur at different frequencies.
-For example, the 64 UTC seconds immediately before zoot display all 18 types
-and include eight integers. The first 64 seconds starting at zoot display 17
+For example, the 64 UTC seconds immediately before zoot display all 19 types
+and include eight integers. The first 64 seconds starting at zoot display 18
 types, including nine integers and no SemVer values. A playback model starting
 a phrase at the first second of each interval, with the default delay and
 zero worker latency, selects 18 phrases in each interval. Those phrases
-correspond to eight object types before zoot and eleven starting at zoot.
+correspond to nine object types before zoot and eleven starting at zoot.
 
 The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive

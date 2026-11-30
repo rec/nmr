@@ -2,6 +2,20 @@
   "vocabulary": "7240366cd2f1c7f369f9c8bc512025447d52aaffb251b5556f02e4072aecbba7",
   "cases": [
     {
+      "type": "chord",
+      "input": "G3 C3 E3",
+      "value": "C4 E4 G4",
+      "scope": null,
+      "truename": "chord:adult"
+    },
+    {
+      "type": "chord",
+      "input": "C4 E4 G4",
+      "value": "C4 E4 G4",
+      "scope": "",
+      "truename": "it and"
+    },
+    {
       "type": "color",
       "input": "#AbC",
       "value": "#aabbcc",
