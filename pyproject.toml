@@ -25,10 +25,10 @@ auto = true
 [dependency-groups]
 dev = [
     "coverage>=7,<8",
-    "pytest>=9,<10",
-    "ruff>=0.14,<1",
+    "pytest>=9.2.0,<10",
+    "ruff>=0.17.6,<1",
     "pyupgrade>=3.21.2",
-    "ty>=0.0.14",
+    "ty>=1.0.0",
     "reccy ; python_full_version >= '3.13'",
     "pytest-regressions>=2.11.0",
 ]
@@ -63,6 +63,10 @@ include = [
     ".python-version",
     ".github/workflows/check.yml",
 ]
+
+[tool.uv]
+# Admit ty 1.0.0 when the user has a rolling package upload cutoff.
+exclude-newer-package = { ty = "2026-12-03T00:00:00Z" }
 
 [tool.uv.sources]
 reccy = { git = "ssh://git@github.com/rec/reccy.git", branch = "main" }
