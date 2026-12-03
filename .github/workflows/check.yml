@@ -22,6 +22,7 @@ jobs:
       - run: uv run --frozen ruff format --check nmr test scripts
       - run: uv run --frozen ty check nmr
       - run: uv run --frozen coverage run -m pytest -q
+      - run: uv run --frozen coverage combine
       - run: uv run --frozen coverage report
       - run: uv build
       - run: uv run --frozen nmr --operation build-web

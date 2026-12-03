@@ -504,9 +504,12 @@ uv run --frozen ruff check --select B,E,F,I nmr test scripts
 uv run --frozen ruff format --check nmr test scripts
 uv run --frozen ty check nmr
 uv run --frozen coverage run -m pytest
+uv run --frozen coverage combine
 uv run --frozen coverage report
 uv build
 ```
+
+Pytest runs with four workers by default. Pass `-n 0` for a serial run.
 
 For WebAssembly checks, install `pyodide@0.29.3` in a temporary npm directory,
 make it available through `NODE_PATH`, build `dist/web`, and run
