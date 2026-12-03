@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-11-25T18:13:59.228303Z"
+exclude-newer = "2026-11-26T17:03:36.891919Z"
 exclude-newer-span = "P1W"
 
 [options.exclude-newer-package]
@@ -218,7 +218,7 @@ wheels = [
 
 [[package]]
 name = "nmr"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "chess" },
