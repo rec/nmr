@@ -1,6 +1,7 @@
 """Independent enumeration checks the rational counts and the entire ordering."""
 
 from fractions import Fraction
+from functools import cache
 
 import pytest
 
@@ -8,7 +9,8 @@ from nmr.types.tune import Note, Tune, duration_cost
 from nmr.types.tune_count import tune_counts
 
 
-def durations_through(cost: int) -> list[Fraction]:
+@cache
+def durations_through(cost: int) -> tuple[tuple[Fraction, int], ...]:
     values = []
     for weight in range(cost + 1):
         for h in range(weight // 4 + 1):
@@ -19,33 +21,28 @@ def durations_through(cost: int) -> list[Fraction]:
                 for u in range(2**h, 2 ** (h + 1)):
                     value = Fraction(u, 2**a * 3**b)
                     if value.numerator == u:
-                        values.append(value)
-    return values
+                        values.append((value, duration_cost(value)))
+    return tuple(values)
 
 
-def suffixes(cost: int, durations: list[Fraction]) -> list[list[Note]]:
+@cache
+def suffixes(cost: int) -> tuple[tuple[Note, ...], ...]:
     if cost == 0:
-        return [[]]
+        return ((),)
     result = []
+    # Each attack costs one, so larger duration weights cannot fit this suffix.
+    durations = durations_through(cost - 1)
+    sounding = [(i, w) for i, w in durations if i >= MIN_SOUNDING]
     steps = [0, *[s for i in range(1, cost + 2) for s in (i, -i)]]
-    gaps = [Fraction(0), *durations]
+    gaps = [(Fraction(0), 0), *((i, w + 1) for i, w in durations)]
     for step in steps:
-        for gap in gaps:
-            gap_weight = 1 + duration_cost(gap) if gap else 0
-            for duration in durations:
-                if duration < Fraction(1, 24):
-                    continue
-                remaining = (
-                    cost
-                    - 1
-                    - max(0, abs(step) - 2)
-                    - gap_weight
-                    - duration_cost(duration)
-                )
+        for gap, gap_weight in gaps:
+            for duration, weight in sounding:
+                remaining = cost - 1 - max(0, abs(step) - 2) - gap_weight - weight
                 if remaining >= 0:
                     note = Note(step=step, gap=gap, duration=duration)
-                    result.extend([[note, *s] for s in suffixes(remaining, durations)])
-    return result
+                    result.extend((note, *s) for s in suffixes(remaining))
+    return tuple(result)
 
 
 def test_rational_series_matches_every_small_tune_in_order() -> None:
@@ -54,11 +51,11 @@ def test_rational_series_matches_every_small_tune_in_order() -> None:
     for cost in range(1, 7):
         assert tables["starts"][cost] == index
         durations = durations_through(cost - 1)
-        for duration in durations:
-            if duration < Fraction(1, 24):
+        for duration, weight in durations:
+            if duration < MIN_SOUNDING:
                 continue
-            rest = cost - 1 - duration_cost(duration)
-            for suffix in suffixes(rest, durations):
+            rest = cost - 1 - weight
+            for suffix in suffixes(rest):
                 tune = Tune(notes=[Note(duration=duration), *suffix])
                 assert tune.index() == index
                 assert Tune.from_index(index) == tune
@@ -70,17 +67,13 @@ def test_duration_rational_series_matches_independent_group_counts() -> None:
     tables = tune_counts(24)
     durations = durations_through(24)
     for cost in range(25):
-        assert tables["duration"][cost] == sum(
-            duration_cost(i) == cost for i in durations
-        )
-        assert tables["duration_starts"][cost] == sum(
-            duration_cost(i) < cost for i in durations
-        )
+        assert tables["duration"][cost] == sum(w == cost for _, w in durations)
+        assert tables["duration_starts"][cost] == sum(w < cost for _, w in durations)
         assert tables["note_duration"][cost] == sum(
-            duration_cost(i) == cost and i >= Fraction(1, 24) for i in durations
+            w == cost and i >= MIN_SOUNDING for i, w in durations
         )
         assert tables["note_duration_starts"][cost] == sum(
-            duration_cost(i) < cost and i >= Fraction(1, 24) for i in durations
+            w < cost and i >= MIN_SOUNDING for i, w in durations
         )
 
 
@@ -101,3 +94,6 @@ def test_out_of_limit_tunes_keep_their_indices_in_the_mathematical_order() -> No
     )
     with pytest.raises(ValueError, match="duration weight"):
         Tune.from_index(index)
+
+
+MIN_SOUNDING = Fraction(1, 24)
