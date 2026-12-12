@@ -6,7 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from ..types.tune import Tune
+from ..types.chord import PITCH_NAMES
+from ..types.tune import Event, Tune, validate_pitches
 
 
 class TimeSignature(BaseModel, frozen=True):
@@ -25,16 +26,14 @@ def score_plan(
     Preview limits bound the number of SVG elements, not the accepted meter.
     Unusually tiny durations use an explicit tuplet rather than rounding.
     """
-    tune.playback(root=root, bpm=180, position=position)
+    events = tune.exact_events(root, position)
+    validate_pitches(events)
+    return score_events(events, meter)
+
+
+def score_events(events: list[Event], meter: TimeSignature) -> dict[str, object]:
     return engrave(
-        (
-            (
-                Fraction(str(i["onset"])),
-                Fraction(str(i["duration"])),
-                int(i["pitch"]) + 12,
-            )
-            for i in tune.events(root=root, position=position)
-        ),
+        ((i.onset, i.duration, i.pitch + 12) for i in events),
         meter,
     )
 
@@ -103,6 +102,7 @@ def engrave(
         "top": str(meter.top),
         "bottom": meter.bottom,
         "clef": "treble",
+        "pitch_names": [i.lower() for i in PITCH_NAMES],
         "measures": measures,
     }
 

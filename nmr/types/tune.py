@@ -14,6 +14,12 @@ from . import tune_count
 from .integer import signed_index, signed_value
 
 
+class Event(BaseModel, frozen=True):
+    pitch: int
+    onset: Fraction
+    duration: Fraction
+
+
 class Note(BaseModel, frozen=True):
     step: int = 0
     duration: Fraction = Fraction(1)
@@ -219,6 +225,14 @@ class Tune(BaseModel, TypeNamer, frozen=True):
         self, root: int = 60, position: Literal["start", "middle", "end"] = "middle"
     ) -> list[dict[str, int | str]]:
         """Exact onsets, durations and positioned MIDI pitches, before device limits."""
+        return [
+            {"pitch": i.pitch, "onset": str(i.onset), "duration": str(i.duration)}
+            for i in self.exact_events(root, position)
+        ]
+
+    def exact_events(
+        self, root: int, position: Literal["start", "middle", "end"]
+    ) -> list[Event]:
         pitches = []
         pitch = 0
         for note in self.notes:
@@ -240,11 +254,7 @@ class Tune(BaseModel, TypeNamer, frozen=True):
         for note, pitch in zip(self.notes, pitches, strict=True):
             onset += note.gap
             events.append(
-                {
-                    "pitch": root + pitch - center,
-                    "onset": str(onset),
-                    "duration": str(note.duration),
-                }
+                Event(pitch=root + pitch - center, onset=onset, duration=note.duration)
             )
             onset += note.duration
         return events
@@ -256,28 +266,9 @@ class Tune(BaseModel, TypeNamer, frozen=True):
         position: Literal["start", "middle", "end"] = "middle",
     ) -> list[dict[str, float | int]]:
         """Convert exact events only after checking the browser's preview limits."""
-        if not 20 <= bpm <= 400:
-            raise ValueError(
-                f"Playback tempo must be between 20 and 400 BPM; got {bpm} BPM"
-            )
-        events = self.events(root, position)
-        result = []
-        violations = []
-        for number, event in enumerate(events, 1):
-            pitch = int(event["pitch"])
-            onset = Fraction(str(event["onset"])) * 60 / bpm
-            duration = Fraction(str(event["duration"])) * 60 / bpm
-            if not 0 <= pitch <= 127:
-                violations.append(
-                    f"note {number} positioned pitch is {pitch}; "
-                    "allowed MIDI range is 0..127"
-                )
-            result.append(
-                {"pitch": pitch, "onset": float(onset), "duration": float(duration)}
-            )
-        if violations:
-            raise ValueError("Playback limit: " + "; ".join(violations))
-        return result
+        events = self.exact_events(root, position)
+        validate_pitches(events)
+        return playback_seconds(events, bpm)
 
     @staticmethod
     def str_to_index(value: str) -> int:
@@ -306,6 +297,31 @@ def duration_cost(value: Fraction) -> int:
 
 def gap_cost(value: Fraction) -> int:
     return tune_count.REST_COST + duration_cost(value) if value else 0
+
+
+def validate_pitches(events: list[Event]) -> None:
+    violations = [
+        f"note {n} positioned pitch is {e.pitch}; allowed MIDI range is 0..127"
+        for n, e in enumerate(events, 1)
+        if not 0 <= e.pitch <= 127
+    ]
+    if violations:
+        raise ValueError("Playback limit: " + "; ".join(violations))
+
+
+def playback_seconds(events: list[Event], bpm: int) -> list[dict[str, float | int]]:
+    if not 20 <= bpm <= 400:
+        raise ValueError(
+            f"Playback tempo must be between 20 and 400 BPM; got {bpm} BPM"
+        )
+    return [
+        {
+            "pitch": e.pitch,
+            "onset": float(e.onset * 60 / bpm),
+            "duration": float(e.duration * 60 / bpm),
+        }
+        for e in events
+    ]
 
 
 def rank_duration(

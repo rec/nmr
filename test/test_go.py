@@ -2,6 +2,20 @@ import pytest
 
 from nmr.nmr import Nmr
 from nmr.types.go import Go, GoBoard
+from nmr.web.music_notation import TimeSignature
+from nmr.web.value_display import display_value
+
+
+def test_single_move_replay_matches_a_ranked_19_by_19_game() -> None:
+    value = Go.index_to_str(2**1000 * 3)
+    assert value.startswith("19x19:")
+    board = GoBoard(19)
+    for token in value.partition(":")[2].split():
+        point = board.parse_move(token)
+        board.play(point, board.legal_moves()[point])
+    display = display_value("go", value, TimeSignature())
+    assert display["board"] == list(board.stones)
+    assert display["moves"] == [board.format_move(i) for i in board.legal_moves()]
 
 
 @pytest.mark.parametrize("size", [19, 9, 13])

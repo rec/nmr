@@ -2,6 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TruenameEditor } from "../nmr/web/truename-editor.mjs";
 
+test("bookmarks distinguish exact partial tokens from pasted duplicates", () => {
+  const editor = new TruenameEditor(["the", "there", "a", "alpha", "and"], true);
+  for (const value of ["the the", "a an"]) assert.equal(editor.load(value), false);
+  for (const value of ["the the", "the an", "the a"]) {
+    assert.ok(editor.load(value, true));
+    assert.equal(editor.accepted, "the");
+    assert.equal(editor.typed, value);
+    editor.right();
+    assert.ok(!editor.typed.includes("undefined"));
+  }
+});
+
 function choose(editor, word) {
   for (let i = 0; i < editor.words.length && editor.choice !== word; i++) editor.cycle(1);
   assert.equal(editor.choice, word);

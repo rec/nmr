@@ -7,6 +7,18 @@ import { clockReading } from "../nmr/web/clock-time.mjs";
 const source = fs.readFileSync(new URL("../nmr/web/app.js", import.meta.url), "utf8").replace(/^import .*;\n/gm, "");
 const runnerSource = fs.readFileSync(new URL("../nmr/web/count-runner.mjs", import.meta.url), "utf8").replace("export class", "class");
 const flush = () => new Promise(setImmediate);
+test("Back preserves a rejected name and a partial token", async () => {
+  const app = page("http://localhost/?mode=name&value=the"); await flush();
+  const bad = "http://localhost/?mode=name&value=the+the";
+  app.load(bad); await flush();
+  assert.equal(app.url.href, bad);
+  assert.equal(app.element("#typed").textContent, "the the");
+  assert.match(app.element("#message").textContent, /Invalid name/);
+  assert.equal(app.element("#object-name-row").textContent, "");
+  app.load("http://localhost/?mode=name&value=the+of&partial=1"); await flush();
+  assert.equal(app.calls.filter(i => i.action === "recognize").at(-1).payload.value, "the");
+  assert.equal(app.url.searchParams.get("partial"), "1");
+});
 function page(address = "http://localhost/?mode=count&index=42&inc=1", duration = 0.1, configuration = Promise.resolve({ types: { int: "Integer", cards: "Cards" }, words: ["the", "of", "and"] })) {
   let url = new URL(address);
   const elements = new Map();

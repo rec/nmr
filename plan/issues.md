@@ -7,14 +7,8 @@ need measurement. No application, deployment or test suite was run.
 
 ## Fix first
 
-1. **A selected type can silently change a pasted object's identity.**
-   In Name, select `int` and paste `date:the`. The editor retains the date
-   prefix, but [recognize](../nmr/web/bridge.py#L219) discards everything
-   through the last colon and decodes `int:the`. The user sees the date name
-   beside integer zero. Even an unknown prefix can disappear this way.
-   Resolve explicit prefixes before applying the selection. Reject a conflict
-   visibly or synchronize the selector with the pasted name. Test qualified
-   aliases, unprefixed input, the displayed name and the copied URL together.
+1. **Resolved.** Name checks qualified prefixes against the selector before
+   decoding. Unknown and conflicting prefixes return an error without an object.
 
 2. **A slow Clock worker can fall permanently behind.**
    [tick and refresh](../nmr/web/app.js#L143) submit a conversion every second
@@ -52,28 +46,14 @@ need measurement. No application, deployment or test suite was run.
 
 ## Input, identity and data loss
 
-6. **A rejected bookmark can be replaced with the preceding name.**
-   [readURL](../nmr/web/app.js#L284) ignores the boolean from
-   [load](../nmr/web/truename-editor.mjs#L37). On Back or Forward, a failed
-   load leaves the old editor intact. Activation then writes that old text
-   over the incoming URL. On a fresh page the replacement can be empty.
-   Invalid paste also gives no feedback. Preserve the rejected text or link,
-   show an error, and never present the previous object as its result.
+6. **Resolved.** Invalid bookmarks keep the incoming URL and rejected text.
+   Back clears the old object. Invalid paste reports an error without editing.
 
-7. **The final pasted word can bypass duplicate detection.**
-   In [TruenameEditor.load](../nmr/web/truename-editor.mjs#L37), `the the`
-   passes because unused `there` starts with `the`. The next check accepts
-   the exact repeated word and appends a space. Likewise `a an` becomes
-   `a a` and passes via `alpha`. Python later rejects the name. Check exact
-   completed words against the used set before allowing a partial suffix.
+7. **Resolved.** Pasting a completed duplicate now fails before suffix matching,
+   including the bundled article alias.
 
-8. **A partial word can become a different accepted word on reload.**
-   [writeURL](../nmr/web/app.js#L134) saves displayed text. The editor trims
-   it and auto-accepts any exact vocabulary match on load. While completing
-   `there`, stopping at `the` can therefore change the decoded object after
-   reload. Similarly `an` can be a prefix of `and` or the article. Preserve
-   the boundary between accepted words and the unfinished token. Check
-   `accepted` before and after restoring a link, including the article case.
+8. **Resolved.** A partial flag and the raw typed tokens preserve the acceptance
+   boundary across reloads. Ordinary complete links still work.
 
 9. **Resolved.** CLI export rejects source aliases and replaces the target only
    after writing a complete sibling file. Tests cover hard links and disk failure.
@@ -152,33 +132,15 @@ need measurement. No application, deployment or test suite was run.
 
 ## Computation, duplication and naming
 
-20. **Rendering depends on which screen requested the same object.**
-    [count](../nmr/web/bridge.py#L114) adds a separate tune-score branch
-    after calling [display_value](../nmr/web/value_display.py#L21).
-    [recognize](../nmr/web/bridge.py#L219) omits that branch, so Name gets
-    tune text. Name also supplies no meter to its chord display, so a 3/4
-    selection can show a 4/4 object above a 3/4 playback score. Use one
-    object renderer with explicit settings. Compare the same scoped name in
-    both modes. Keep the independently playing phrase separate.
+20. **Resolved.** Name and Count share display settings and the same renderer.
+    Tests compare both tune and chord scores in 3/4.
 
-21. **A preview computes the same events repeatedly.**
-    [preview_truename](../nmr/web/bridge.py#L259) serializes and immediately
-    parses `render_tune` output. That function computes events directly and
-    again through playback. [score_plan](../nmr/web/music_notation.py#L17)
-    calls playback at a hardcoded tempo and then computes events again.
-    That is four passes just for one preview, with fractions repeatedly
-    converted to strings and back. Compute exact events once, validate pitch
-    once, derive seconds and notation separately, and serialize at the worker
-    boundary. Guard existing event, notation and error fixtures.
+21. **Resolved.** Playback and notation share exact events and pitch validation.
+    Preview JSON is produced once at the bridge boundary.
 
-22. **Go repeats expensive move generation for every board display.**
-    [GoBoard.legal_moves](../nmr/types/go.py#L104) copies a board and
-    explores groups for every candidate. A browsed game is decoded,
-    re-encoded for canonicality, then replayed again in
-    [display_value](../nmr/web/value_display.py#L48), enumerating every
-    alternative to apply each known move. Extract the single-point legality
-    calculation for replay. Keep the full ordered enumeration for ranking.
-    Compare captured stones, passes and superko on long 19×19 games.
+22. **Resolved.** Go replay checks only the requested point until the final board.
+    Tests compare a long 19x19 replay with full ordered enumeration and
+    exercise captures, passes and superko.
 
 23. **Resolved.** PGN parsing skips variations with BoardBuilder and limits plies
     during parsing. Negative chess indices fail immediately.
@@ -215,15 +177,10 @@ need measurement. No application, deployment or test suite was run.
     registry, `real:time:time` is confusing but already public. Retain the
     allocation and distinguish category paths from leaf labels in diagnostics.
 
-28. **Reuse existing libraries selectively.**
-    [Chord.parse_pitches](../nmr/types/chord.py#L95) and the score renderer
-    both define chromatic spellings. The sibling `ufor/ufor/scale.py`
-    provides `Scale.to_number` and `to_name`, but uses configurable offsets
-    and scales. Compare octave boundaries, Unicode accidentals and enharmonic
-    spellings before sharing any implementation. No direct replacement for
-    the reversible ranking functions surfaced in the sibling search. Keep
-    the existing chess, IP, UUID and SemVer libraries. Their parsing work
-    is separate from nmr's published ordering.
+28. **Resolved.** Scores use the chord codec's spelling table. Tests cover Unicode
+    sharps and flats across B3 and C4. uFor matches configured spellings
+    and scale offsets, whereas nmr computes semitone offsets across octaves.
+    Keeping nmr's fixed mapping avoids changing existing names.
 
 ## Documentation, packaging and verification
 

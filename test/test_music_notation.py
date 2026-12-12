@@ -8,9 +8,27 @@ import pytest
 from pydantic import ValidationError
 
 from nmr.nmr import Nmr
+from nmr.types.chord import parse_pitches
 from nmr.types.tune import Tune
 from nmr.web import bridge
 from nmr.web.music_notation import TimeSignature, score_plan
+
+
+def test_score_spelling_across_octaves_and_enharmonics() -> None:
+    pitches = parse_pitches("B♯3 C4 C♭4 B3 D♭4 C♯4")
+    assert pitches == [59, 60, 61]
+    score = score_plan(Tune.from_text("@1"), 60, "start", TimeSignature())
+    assert [score["pitch_names"][i % 12] for i in pitches] == ["b", "c", "c#"]
+
+
+@pytest.mark.parametrize("kind", ["tune", "chord"])
+def test_name_and_count_share_score_settings(kind: str) -> None:
+    settings = dict(type_name=kind, root=57, position="end", time_signature={"top": 3})
+    counted = json.loads(bridge.count(json.dumps(dict(settings, value="42"))))
+    payload = dict(settings, value=counted["truename"], mode="truename")
+    named = json.loads(bridge.recognize(json.dumps(payload)))
+    assert named["display"] == counted["display"]
+    assert named["display"]["score"]["top"] == "3"
 
 
 @pytest.mark.parametrize("bottom", [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64])

@@ -7,11 +7,11 @@ from typing import Literal
 from pydantic import BaseModel
 
 from nmr import recognition
-from nmr.nmr import Nmr
+from nmr.nmr import Nmr, unmark_truename
 from nmr.types.chord import Chord, parse_pitches
 from nmr.types.integer import parse_integer
-from nmr.types.tune import Tune
-from nmr.web.music_notation import TimeSignature, score_plan
+from nmr.types.tune import Tune, playback_seconds, validate_pitches
+from nmr.web.music_notation import TimeSignature, score_events
 from nmr.web.value_display import ValueAction, change_value, display_value
 
 
@@ -50,20 +50,24 @@ class TruenamePreview(Preview, frozen=True):
     absolute: bool = False
 
 
-class RecognitionRequest(BaseModel, frozen=True):
-    value: str
-    mode: Literal["description", "truename"] = "description"
-    type_name: str = ""
-
-
-class CountRequest(BaseModel, frozen=True):
+class DisplayRequest(BaseModel, frozen=True):
     value: str
     type_name: str = ""
-    source_type: str = ""
-    source_value: str = ""
     root: int = 53
     position: Literal["start", "middle", "end"] = "middle"
     time_signature: TimeSignature = TimeSignature()
+
+    def display(self, kind: str, value: str) -> dict[str, object]:
+        return display_value(kind, value, self.time_signature, self.root, self.position)
+
+
+class RecognitionRequest(DisplayRequest, frozen=True):
+    mode: Literal["description", "truename"] = "description"
+
+
+class CountRequest(DisplayRequest, frozen=True):
+    source_type: str = ""
+    source_value: str = ""
 
 
 class CountActionRequest(ValueAction, frozen=True):
@@ -135,21 +139,7 @@ def count(request_json: str) -> str:
         result["browse_error"] = str(error)
     else:
         result["browsed"] = decoded.model_dump()
-        result["display"] = display_value(
-            decoded.type, decoded.value, request.time_signature
-        )
-        if decoded.type == "tune":
-            try:
-                score = score_plan(
-                    Tune.from_text(decoded.value),
-                    request.root,
-                    request.position,
-                    request.time_signature,
-                )
-            except ValueError as error:
-                result["display"] = {"kind": "tune", "error": str(error)}
-            else:
-                result["display"] = {"kind": "tune", "score": score}
+        result["display"] = request.display(decoded.type, decoded.value)
     return json.dumps(result)
 
 
@@ -177,7 +167,7 @@ def preview(request_json: str) -> str:
     tune = Tune.from_text(request.value)
     if request.tie is not None:
         tune = tune.tie(request.tie)
-    return render_tune(tune, request.root, request.bpm, request.position)
+    return json.dumps(render_tune(tune, request.root, request.bpm, request.position))
 
 
 def preview_item(request_json: str) -> str:
@@ -190,15 +180,17 @@ def preview_item(request_json: str) -> str:
         else request.value
     )
     tune = _engine.to_tune(truename, request.absolute, request.operation == "browse")
-    return render_tune(tune, request.root, request.bpm, request.position)
+    return json.dumps(render_tune(tune, request.root, request.bpm, request.position))
 
 
 def render_tune(
     tune: Tune,
     root: int,
     bpm: int,
-    position: Literal["start", "middle", "end"] = "middle",
-) -> str:
+    position: Literal["start", "middle", "end"],
+    meter: TimeSignature | None = None,
+) -> dict[str, object]:
+    events = tune.exact_events(root, position)
     result: dict[str, object] = {
         "value": tune.text(),
         "notes": [
@@ -206,14 +198,27 @@ def render_tune(
             for i in tune.notes
         ],
         "events": [
-            {k: str(v) for k, v in i.items()} for i in tune.events(root, position)
+            {"pitch": str(i.pitch), "onset": str(i.onset), "duration": str(i.duration)}
+            for i in events
         ],
     }
     try:
-        result["playback"] = tune.playback(root, bpm, position)
+        validate_pitches(events)
     except ValueError as error:
         result["playback_error"] = str(error)
-    return json.dumps(result)
+        if meter:
+            result["score_error"] = str(error)
+        return result
+    try:
+        result["playback"] = playback_seconds(events, bpm)
+    except ValueError as error:
+        result["playback_error"] = str(error)
+    if meter:
+        try:
+            result["score"] = score_events(events, meter)
+        except ValueError as error:
+            result["score_error"] = str(error)
+    return result
 
 
 def recognize(request_json: str) -> str:
@@ -223,9 +228,9 @@ def recognize(request_json: str) -> str:
         return json.dumps(
             {
                 "truename": result.truename,
-                "full_truename": result.truename,
+                "full_truename": _engine.encode(result.value, result.type, "").truename,
                 "browsed": result.model_dump(),
-                "display": display_value(result.type, result.value),
+                "display": request.display(result.type, result.value),
             }
         )
     if request.mode == "truename":
@@ -234,11 +239,19 @@ def recognize(request_json: str) -> str:
             try:
                 value = request.value
                 if request.type_name:
-                    _, _, codec = _engine.find_type(request.type_name)
-                    value = codec.label + ":" + value.rsplit(":", 1)[-1]
+                    _, slots, codec = _engine.find_type(request.type_name)
+                    bare, marked = unmark_truename(value)
+                    prefix, colon, _ = bare.rpartition(":")
+                    if colon or marked:
+                        if _engine.root.lookup(prefix.casefold())[1] != slots:
+                            raise ValueError(
+                                f"Name prefix conflicts with {codec.label}"
+                            )
+                    else:
+                        value = codec.label + ":" + bare
                 result = _engine.decode(value, browse=True)
                 response["browsed"] = result.model_dump()
-                response["display"] = display_value(result.type, result.value)
+                response["display"] = request.display(result.type, result.value)
                 response["truename"] = value
             except ValueError as error:
                 response["browse_error"] = str(error)
@@ -252,7 +265,7 @@ def recognize(request_json: str) -> str:
             )
             result = _engine.decode(str(response["full_truename"]), browse=True)
             response["browsed"] = result.model_dump()
-            response["display"] = display_value(result.type, result.value)
+            response["display"] = request.display(result.type, result.value)
     return json.dumps(response)
 
 
@@ -287,11 +300,8 @@ def preview_truename(request_json: str) -> str:
             ]
         return json.dumps(result)
     tune = Tune.from_index(index)
-    result = json.loads(render_tune(tune, request.root, request.bpm, request.position))
-    try:
-        result["score"] = score_plan(
-            tune, request.root, request.position, request.time_signature
+    return json.dumps(
+        render_tune(
+            tune, request.root, request.bpm, request.position, request.time_signature
         )
-    except ValueError as error:
-        result["score_error"] = str(error)
-    return json.dumps(result)
+    )

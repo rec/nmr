@@ -46,7 +46,7 @@ export function drawScore(container, score) {
       top = Math.min(top, stave.getYForLine(0) - 20);
       bottom = Math.max(bottom, stave.getYForLine(4) + 20);
       const notes = measure.map((i) => {
-        const names = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
+        const names = score.pitch_names;
         const pitches = notePitches(i);
         const keys = pitches.map((pitch) => `${names[pitch % 12]}/${Math.floor(pitch / 12) - 1}`);
         const rest = keys.length === 0;

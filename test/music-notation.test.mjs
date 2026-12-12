@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import { drawScore, highlightScore } from "../nmr/web/music-notation.mjs";
+const pitch_names = "c c# d d# e f f# g g# a a# b".split(" ");
 
 const require = createRequire(import.meta.url);
 
@@ -36,7 +37,7 @@ test("VexFlow engraves dotted durations, triplets, rests, accidentals and cross-
   try {
     for (const bottom of [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64]) {
       const container = new Element("div");
-      await drawScore(container, { top: "4", bottom, clef: "bass", measures: [
+      await drawScore(container, { pitch_names, top: "4", bottom, clef: "bass", measures: [
         [symbol(53, "4", 1), symbol(54, "8", 0, [3, 2], 1), symbol(null, "8", 0, [3, 2], null), symbol(53, "8", 0, [3, 2], 2)],
         [symbol(53, "2", 0, [1, 1], 2, true), symbol(53, "4", 2, [1, 1], 3)],
       ] });
@@ -80,7 +81,7 @@ test("a chord engraves and highlights simultaneous pitches as one attack", async
   try {
     const container = new Element("div");
     const chord = { pitches: [60, 64, 67], duration: "1", glyph: "4", dots: 0, ratio: [1, 1], attack: 0, tie: false };
-    await drawScore(container, { top: "4", bottom: 4, clef: "treble", measures: [[chord]] });
+    await drawScore(container, { pitch_names, top: "4", bottom: 4, clef: "treble", measures: [[chord]] });
     assert.equal(container.firstElementChild.firstElementChild.tag, "svg");
     highlightScore(container, 0);
     const attacks = elements.filter((i) => i.attributes["playing-symbol"]);

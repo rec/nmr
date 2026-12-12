@@ -104,26 +104,32 @@ class GoBoard:
         return f"{COLUMNS[column]}{row + 1}"
 
     def legal_moves(self) -> dict[int, bytes]:
+        return {
+            i: state
+            for i in range(len(self.stones) + 1)
+            if (state := self.after_move(i)) is not None
+        }
+
+    def after_move(self, point: int) -> bytes | None:
         if self.passes == 2:
-            return {}
-        moves = {}
-        for point, stone in enumerate(self.stones):
-            if stone:
-                continue
-            stones = bytearray(self.stones)
-            stones[point] = self.turn
-            for neighbor in self.neighbors[point]:
-                if stones[neighbor] == 3 - self.turn:
-                    group, liberties = self._group(stones, neighbor)
-                    if not liberties:
-                        for captured in group:
-                            stones[captured] = 0
-            _, liberties = self._group(stones, point)
-            state = bytes(stones)
-            if liberties and (state, 3 - self.turn) not in self.history:
-                moves[point] = state
-        moves[self.size * self.size] = self.stones
-        return moves
+            return None
+        if point == len(self.stones):
+            return self.stones
+        if not 0 <= point < len(self.stones) or self.stones[point]:
+            return None
+        stones = bytearray(self.stones)
+        stones[point] = self.turn
+        for neighbor in self.neighbors[point]:
+            if stones[neighbor] == 3 - self.turn:
+                group, liberties = self._group(stones, neighbor)
+                if not liberties:
+                    for captured in group:
+                        stones[captured] = 0
+        _, liberties = self._group(stones, point)
+        state = bytes(stones)
+        return (
+            state if liberties and (state, 3 - self.turn) not in self.history else None
+        )
 
     def play(self, move: int, stones: bytes) -> None:
         """Apply a move and resulting state from legal_moves()."""

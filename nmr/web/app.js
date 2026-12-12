@@ -48,6 +48,7 @@ let clockNextSecond = null;
 let playbackDelay = Number(delay.value) * 1000;
 let mode = "clock";
 let editor;
+let rejectedName = null;
 let version = 0;
 let current = null;
 let loading = Promise.resolve(null);
@@ -133,10 +134,12 @@ function settings() {
   return { ...presentation, time_signature: { top: scoreTop.value || "4", bottom: Number(scoreBottom.value) } };
 }
 function writeURL(push = false) {
+  if (mode === "name" && rejectedName !== null) return;
   const url = new URL(window.location.href);
   url.search = new URLSearchParams({ mode, type: type.value, index: field.value || "0", inc: increment.value || "1" });
   if (mode === "name") {
-    url.searchParams.set("value", editor?.text || "");
+    url.searchParams.set("value", editor.prefix + editor.typed);
+    if (editor.current) url.searchParams.set("partial", "1");
   }
   window.history[push ? "pushState" : "replaceState"](null, "", url);
 }
@@ -150,8 +153,16 @@ function refresh(push = false, reading = null) {
   let payload;
   let action;
   if (mode === "name") {
+    if (rejectedName !== null) {
+      clearObject();
+      typed.textContent = rejectedName;
+      guessed.textContent = "";
+      message.textContent = "Invalid name. Paste a valid name or start typing again.";
+      loading = Promise.resolve(null);
+      return;
+    }
     renderName();
-    payload = { mode: "truename", value: editor.accepted, type_name: type.value };
+    payload = { mode: "truename", value: editor.accepted, type_name: type.value, ...settings() };
     if (!payload.value) { clearObject(); message.textContent = ""; loading = Promise.resolve(null); return; }
     action = "recognize";
   } else {
@@ -290,7 +301,11 @@ function readURL() {
   const inc = query.get("inc") || "1";
   increment.value = /^[0-9]+$/.test(inc) && BigInt(inc) > 0n ? inc : "1";
   increment.setCustomValidity("");
-  editor?.load(query.get("value") || "");
+  if (editor) {
+    const value = query.get("value") || "";
+    rejectedName = editor.load(value, query.get("partial") === "1") ? null : value;
+    if (rejectedName !== null) editor.load("");
+  }
   activate();
 }
 modeToggle.addEventListener("click", () => {
@@ -356,6 +371,11 @@ for (const input of [field, increment]) {
 }
 function nameKey(key) {
   if (!editor) return;
+  if (rejectedName !== null) {
+    if (!/^[a-z]$/.test(key) && key !== "Backspace") return;
+    rejectedName = null;
+    if (key === "Backspace") { refresh(); return; }
+  }
   const changed = key === "ArrowRight" ? editor.right()
     : ["ArrowLeft", "Backspace"].includes(key) ? editor.left()
     : ["ArrowUp", "ArrowDown"].includes(key) ? editor.cycle(key === "ArrowUp" ? -1 : 1)
@@ -372,7 +392,13 @@ nameField.addEventListener("keydown", (event) => {
 nameField.addEventListener("beforeinput", (event) => { event.preventDefault(); nameKey(event.inputType === "deleteContentBackward" ? "Backspace" : event.data || ""); });
 nameField.addEventListener("paste", (event) => {
   event.preventDefault();
-  if (editor?.load(event.clipboardData.getData("text/plain"))) refresh();
+  if (!editor) return;
+  if (!editor.load(event.clipboardData.getData("text/plain"))) {
+    message.textContent = "Invalid paste. Check for unknown or repeated words.";
+    return;
+  }
+  rejectedName = null;
+  refresh();
 });
 delay.addEventListener("change", () => {
   if (delay.validity.valid) playbackDelay = Number(delay.value) * 1000;

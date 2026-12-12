@@ -35,23 +35,25 @@ export class TruenameEditor {
     const options = this.options;
     if (!options.includes(this.choice)) this.choice = options[Math.floor(Math.random() * options.length)] || "";
   }
-  load(value) {
+  load(value, partial = false) {
     const colon = value.lastIndexOf(":");
     const prefix = value.slice(0, colon + 1).trim().toLowerCase();
     if (!/^(?::)?(?:[a-z]+:)*$/.test(prefix)) return false;
     let tokens = value.slice(colon + 1).trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (this.articleVariants) tokens = tokens.map((word) => word === "an" ? "a" : word);
+    if (this.articleVariants) tokens = tokens.map((word, i) =>
+      word === "an" && (!partial || i < tokens.length - 1) ? "a" : word);
     const used = new Set();
     for (const word of tokens.slice(0, -1)) {
       if (!this.words.includes(word) || used.has(word)) return false;
       used.add(word);
     }
     const current = tokens.at(-1) || "";
+    if (!partial && used.has(current)) return false;
     if (current && !this.words.some((word) => word.startsWith(current) && !used.has(word))) return false;
     this.prefix = prefix ? prefix + " " : "";
     this.typed = tokens.join(" ");
     this.choice = "";
-    if (this.words.includes(current)) this.typed += " ";
+    if (!partial && this.words.includes(current)) this.typed += " ";
     this.suggest();
     return true;
   }
@@ -74,6 +76,7 @@ export class TruenameEditor {
   }
   right() {
     if (!this.choice) return false;
+    if (!this.guessed) return this.accept();
     this.typed += this.guessed[0];
     while (this.current !== this.choice) {
       const options = this.options;

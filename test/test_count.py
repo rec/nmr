@@ -152,6 +152,23 @@ def test_scoped_name_fields_convert_in_both_directions(type_name: str) -> None:
     assert decoded["browsed"]["value"] == "42"
     assert encoded["truename"].startswith("int:")
     assert decoded["truename"] == encoded["truename"]
+    assert encoded["full_truename"] == Nmr().encode("42", "int", "").truename
+
+
+@pytest.mark.parametrize("value", ["date:the", "unknown:the", "name:the"])
+def test_selected_type_cannot_override_a_pasted_prefix(value: str) -> None:
+    request = {"value": value, "mode": "truename", "type_name": "int"}
+    result = json.loads(bridge.recognize(json.dumps(request)))
+    assert result["browse_error"]
+    assert result["truename"] is None
+    assert "browsed" not in result
+
+
+@pytest.mark.parametrize("value", ["the", ":pure:math:int:the", "int:the"])
+def test_agreeing_prefix_and_bare_words_select_the_same_integer(value: str) -> None:
+    request = {"value": value, "mode": "truename", "type_name": "int"}
+    result = json.loads(bridge.recognize(json.dumps(request)))
+    assert result["browsed"]["value"] == "0"
 
 
 @pytest.mark.parametrize("type_name", ["cards", "play:game:cards"])

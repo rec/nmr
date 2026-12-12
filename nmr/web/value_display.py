@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from ..types.cards import Cards, rank_permutation, unrank_permutation
 from ..types.chord import parse_pitches
 from ..types.go import GoBoard
-from .music_notation import TimeSignature, chord_score
+from ..types.tune import Tune
+from .music_notation import TimeSignature, chord_score, score_plan
 
 
 class ValueAction(BaseModel, frozen=True):
@@ -19,14 +20,24 @@ class ValueAction(BaseModel, frozen=True):
 
 
 def display_value(
-    kind: str, value: str, meter: TimeSignature | None = None
+    kind: str,
+    value: str,
+    meter: TimeSignature,
+    root: int = 53,
+    position: Literal["start", "middle", "end"] = "middle",
 ) -> dict[str, object]:
+    if kind == "tune":
+        try:
+            score = score_plan(Tune.from_text(value), root, position, meter)
+        except ValueError as error:
+            return {"kind": kind, "error": str(error)}
+        return {"kind": kind, "score": score}
     if kind == "chord":
         try:
             return {
                 "kind": "chord",
                 "value": value,
-                "score": chord_score(parse_pitches(value), meter or TimeSignature()),
+                "score": chord_score(parse_pitches(value), meter),
             }
         except ValueError as error:
             return {"kind": "chord", "value": value, "error": str(error)}
@@ -50,7 +61,9 @@ def display_value(
         board = GoBoard(int(header.split("x")[0]))
         for token in moves.split():
             move = board.parse_move(token)
-            board.play(move, board.legal_moves()[move])
+            if (state := board.after_move(move)) is None:
+                raise ValueError(f"Illegal Go move: {token}")
+            board.play(move, state)
         return {
             "kind": kind,
             "size": board.size,
