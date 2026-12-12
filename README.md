@@ -250,9 +250,7 @@ duration weight 512, total complexity 4,096, and tune indices of 4,096 bits.
 A refusal reports a work limit and never substitutes another tune. Browser previews allow 20–400 BPM,
 and MIDI pitches 0–127. Playback has no limit on total tune duration;
 the minimum note length is in beats and follows the selected tempo.
-A tune can receive a truename even when its preview is unavailable. Measured 4-, 8-, and
-16-note motifs with the default vocabulary take 4, 10, and 19 payload words in
-the examples in `plan/tunes.md`; these are measurements, not general bounds.
+A tune can receive a truename even when its preview is unavailable.
 
 Prefixes remove type-routing overhead but cannot eliminate the information in
 the value. A phone fits in four payload words in the example above.
@@ -291,7 +289,6 @@ Each voice beyond the first two adds two units of complexity. Every complete
 extra octave of spacing between adjacent pitches adds one. Within a group
 of equally spaced octave bands, the interval choices follow the circle of
 fourths in alternating directions. The codec accepts costs through 8,192.
-The complete ordering and inverse are in [the Chord plan](plan/chord.md).
 
 In the browser, select Chord to hear all notes sound together for one beat
 at their normalized register. The score shows the same pitches. Voicings

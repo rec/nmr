@@ -76,6 +76,3 @@ For native audio regression checks, run `node test/tune-audio.cjs` with Chrome
 installed on macOS, or supply its executable path as the first argument.
 This renders 48 kHz WAV files in a temporary directory and checks Evolve levels
 and held-note variation, including switching Evolve during playback.
-
-See [the implementation plan](../plan/nmr.md) for the contract, design rationale,
-and resolved first-release decisions.

@@ -60,7 +60,6 @@ include = [
     "scripts/**",
     "doc/**",
     "test/**",
-    "plan/nmr.md",
     "README.md",
     "LICENSE",
     "pyproject.toml",
