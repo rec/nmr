@@ -7,7 +7,7 @@ then let a friend recover it with the same vocabulary and format settings.
 A truename contains a readable type prefix and a payload without repeated words:
 
 ```text
-date:or each
+date:or music
 ```
 
 That truename means `2000-02-29`. Canonical decoding is the default. Browsing is an
@@ -23,7 +23,7 @@ git clone git@github.com:rec/nmr.git
 cd nmr
 uv sync --frozen
 uv run --frozen nmr --operation encode --type date --value 2000-02-29
-uv run --frozen nmr --value 'date:or each'
+uv run --frozen nmr --value 'date:or music'
 ```
 
 To install the CLI outside the checkout, run `uv tool install .`.
@@ -43,11 +43,11 @@ nmr --value 'frac:his'
 
 # The scope controls how much type information stays in the word payload.
 nmr --operation encode --type chess --value 'e4 e5 Nf3'
-# chess:in get
+# chess:in here
 nmr --operation encode --type chess --value 'e4 e5 Nf3' --scope play
-# play:year globe
+# play:year wing
 nmr --operation encode --type chess --value 'e4 e5 Nf3' --scope ''
-# nude beam
+# nude grow
 
 # Explore a noncanonical truename. The stable truename is printed to stderr.
 nmr --operation browse --value 'pure:to'
@@ -78,10 +78,10 @@ centering the result on zoot, without a timezone in its input text.
 It accepts `YYYY-MM-DDTHH:MM[:SS]` (or a space in place of `T`)
 and prints the canonical form with `T`. Outputs use a single `time:` for the type and keep `real:time:`
 when that category scope is needed. Parent categories
-are optional in input: `chess:in get`, `game:chess:in get`, and
-`:play:game:chess:in get` all read identically and print as `chess:in get`.
-Category scopes behave the same way: `play:game:your tax` prints as
-`game:your tax`, with the same payload. Results also use
+are optional in input: `chess:in here`, `game:chess:in here`, and
+`:play:game:chess:in here` all read identically and print as `chess:in here`.
+Category scopes behave the same way: `play:game:your live` prints as
+`game:your live`, with the same payload. Results also use
 short type labels. Internal tree paths still determine routing; shortening a
 prefix never changes its scope or the encoded number.
 
@@ -127,7 +127,7 @@ characters cost progressively more. Longer common-letter strings therefore
 precede rare single characters. Exact completion counts support direct ranking
 and unranking. Every nonnegative index is canonical, including one empty string
 at zero; Browse uses the same mapping. For example, `dfasdfasdf` is
-`string:the fair age ear fun love`. This ordering changes previous string
+`string:the wood doll reach input bull`. This ordering changes previous string
 truenames; other type mappings are unchanged.
 
 Time and DateTime use whole seconds. Fractional-second input is
@@ -178,7 +178,7 @@ legality conventions follow the [AGA rules](https://www.usgo-archive.org/files/p
 Scoring, results, komi, handicap setups, SGF, and resumption after scoring are not
 part of this format. Empty and unfinished sequences are supported, with a
 4096-ply work limit. For example, `9x9:D4 E4 pass pass` has the truename
-`go:they pal mega` with the default vocabulary.
+`go:they clerk she` with the default vocabulary.
 
 Cards use `play:game:cards`. The baseline deck is clubs, diamonds, hearts,
 then spades, each ordered A, 2, 3, …, 10, J, Q, K, without jokers. Positions
@@ -207,8 +207,8 @@ Tunes use the `tune` prefix. For example:
 
 ```sh
 nmr --operation encode --type tune --value '@1 2@1/2 r@1/3 -1@2/3'
-# tune:made sell thin table
-nmr --value 'tune:made sell thin table'
+# tune:store shade chess flash
+nmr --value 'tune:store shade chess flash'
 # @1 2@1/2 r@1/3 -1@2/3
 ```
 
@@ -254,8 +254,8 @@ hex value in a shell command.
 
 ```sh
 nmr --operation encode --type color --value '#AbC'
-# color:to front blue
-nmr --value 'color:to front blue'
+# color:to daily pale
+nmr --value 'color:to daily pale'
 # #aabbcc
 ```
 
@@ -304,13 +304,19 @@ nmr --word-file private.txt --export-words normalized-private.txt
 ```
 
 `--word-count N` selects the first N validated words. The default vocabulary uses
-1,627 words. `--vocabulary-info` gives its SHA-256 identifier; a recipient can
+1,628 words. `--vocabulary-info` gives its SHA-256 identifier; a recipient can
 require it with `--expect-vocabulary IDENTIFIER`. When sharing Date or DateTime,
 send the `center_on_zoot` setting too. Both `--json-output` and
 `--vocabulary-info` report it. Pass `--center-on-zoot` for `true` or
 `--no-center-on-zoot` for `false`. For example, `date:the` means
 2027-01-01 with the first flag and 0001-01-01 with the second, even when the
 vocabulary identifier matches. The hosted browser always uses centering.
+
+Adding `lime` as word 1,628 changes multiword names. For a name made with
+the preceding bundled list that combined a/an, decode with `--word-count 1627`
+and encode the resulting value again with the default list. Six words now
+cover every unsigned 64-bit index. Adding category information to an index
+can still require a seventh word.
 
 The bundled vocabulary treats **a/an** as one entry: it displays **an** before
 a vowel letter (`a`, `e`, `i`, `o`, `u`), and **a** otherwise or at the end.
@@ -366,8 +372,8 @@ Click the date/time to alternate between the live time and its index.
 
 To name a birthday, run the encode command in [Install and try](#install-and-try).
 To recover that birthday in the browser, switch to **Name**, select `date`,
-and paste `date:or each`. A recipient can open
-`/nmr?mode=name&type=real%3Atime%3Adate&value=date%3Aor+each` on the deployed
+and paste `date:or music`. A recipient can open
+`/nmr?mode=name&type=real%3Atime%3Adate&value=date%3Aor+music` on the deployed
 site to see the same date. The page uses the default vocabulary and centering.
 
 In Name mode, edit the true name to display its object. The name editor retains

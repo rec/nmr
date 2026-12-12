@@ -5,6 +5,15 @@ import pytest
 from nmr.words import FILE, Words
 
 
+def test_six_words_cover_every_unsigned_64_bit_index() -> None:
+    engine = Words()
+    assert engine.words[-1] == "lime"
+    assert engine.count_words(6) >= 2**64
+    name = engine.to_truename(2**64 - 1)
+    assert len(name) == 6
+    assert engine.from_truename(name) == 2**64 - 1
+
+
 def test_all_small_permutations_are_bijective() -> None:
     words = ["a", "b", "c", "d", "e"]
     engine = Words(words)

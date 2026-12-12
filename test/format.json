@@ -1,6 +1,13 @@
 {
-  "vocabulary": "7240366cd2f1c7f369f9c8bc512025447d52aaffb251b5556f02e4072aecbba7",
+  "vocabulary": "1ea83b2d2466fb98387431aa356c7ec1e795e749c9025533d450bd16517f0a11",
   "cases": [
+    {
+      "type": "tune",
+      "input": "@1 @1 1@1 2@1 @1 -2@1 -1@1 -2@1",
+      "value": "@1 @1 1@1 2@1 @1 -2@1 -1@1 -2@1",
+      "scope": null,
+      "truename": "tune:next see"
+    },
     {
       "type": "chord",
       "input": "G3 C3 E3",
@@ -13,49 +20,49 @@
       "input": "C4 E4 G4",
       "value": "C4 E4 G4",
       "scope": "",
-      "truename": "it and"
+      "truename": "i forge"
     },
     {
       "type": "color",
       "input": "#AbC",
       "value": "#aabbcc",
       "scope": null,
-      "truename": "color:to front blue"
+      "truename": "color:to daily pale"
     },
     {
       "type": "color",
       "input": "#AbC",
       "value": "#aabbcc",
       "scope": "",
-      "truename": "web grove north"
+      "truename": "web shell salt"
     },
     {
       "type": "tune",
       "input": "@1 2@1/2 r@1/3 -1@2/3",
       "value": "@1 2@1/2 r@1/3 -1@2/3",
       "scope": null,
-      "truename": "tune:made sell thin table"
+      "truename": "tune:store shade chess flash"
     },
     {
       "type": "tune",
       "input": "@1 2@1/2 r@1/3 -1@2/3",
       "value": "@1 2@1/2 r@1/3 -1@2/3",
       "scope": "play:music",
-      "truename": "music:eyes kick pen lease"
+      "truename": "music:eyes strip touch sun"
     },
     {
       "type": "tune",
       "input": "@1 2@1/2 r@1/3 -1@2/3",
       "value": "@1 2@1/2 r@1/3 -1@2/3",
       "scope": "play",
-      "truename": "play:the filed pig lived array"
+      "truename": "play:the bytes sorry meta thy"
     },
     {
       "type": "tune",
       "input": "@1 2@1/2 r@1/3 -1@2/3",
       "value": "@1 2@1/2 r@1/3 -1@2/3",
       "scope": "",
-      "truename": "a shine piano train west"
+      "truename": "a wrist steam lamb done"
     },
     {
       "type": "int",
@@ -69,7 +76,7 @@
       "input": "42",
       "value": "42",
       "scope": "",
-      "truename": "and near"
+      "truename": "and face"
     },
     {
       "type": "frac",
@@ -83,63 +90,63 @@
       "input": "2000-02-29",
       "value": "2000-02-29",
       "scope": null,
-      "truename": "date:or each"
+      "truename": "date:or music"
     },
     {
       "type": "phone",
       "input": "+442079460958",
       "value": "+442079460958",
       "scope": null,
-      "truename": "phone:go drag she land"
+      "truename": "phone:go comic grew moved"
     },
     {
       "type": "latlong",
       "input": "48.8566,2.3522",
       "value": "48.856599776,2.352196259",
       "scope": null,
-      "truename": "latlong:shall juice lamp such drop"
+      "truename": "latlong:class due from view guy"
     },
     {
       "type": "chess",
       "input": "e4 e5 Nf3",
       "value": "e2e4 e7e5 g1f3",
       "scope": null,
-      "truename": "chess:in get"
+      "truename": "chess:in here"
     },
     {
       "type": "chess",
       "input": "e4 e5 Nf3",
       "value": "e2e4 e7e5 g1f3",
       "scope": "play:game",
-      "truename": "game:your tax"
+      "truename": "game:your live"
     },
     {
       "type": "chess",
       "input": "e4 e5 Nf3",
       "value": "e2e4 e7e5 g1f3",
       "scope": "play",
-      "truename": "play:year globe"
+      "truename": "play:year wing"
     },
     {
       "type": "chess",
       "input": "e4 e5 Nf3",
       "value": "e2e4 e7e5 g1f3",
       "scope": "",
-      "truename": "nude beam"
+      "truename": "nude grow"
     },
     {
       "type": "go",
       "input": "9x9:D4 E4 pass pass",
       "value": "9x9:D4 E4 pass pass",
       "scope": null,
-      "truename": "go:they pal mega"
+      "truename": "go:they clerk she"
     },
     {
       "type": "go",
       "input": "9x9:D4 E4 pass pass",
       "value": "9x9:D4 E4 pass pass",
       "scope": "",
-      "truename": "the sofa frog aqua"
+      "truename": "the aqua may dies"
     },
     {
       "type": "go",
@@ -167,56 +174,56 @@
       "input": "23:59:59",
       "value": "23:59:59",
       "scope": null,
-      "truename": "time:what code"
+      "truename": "time:what best"
     },
     {
       "type": "datetime",
       "input": "2000-02-29T12:34:56",
       "value": "2000-02-29T12:34:56",
       "scope": null,
-      "truename": "datetime:beer joint quick"
+      "truename": "datetime:vat fact from"
     },
     {
       "type": "ip",
       "input": "127.0.0.1",
       "value": "127.0.0.1",
       "scope": null,
-      "truename": "ip:pose laugh cause"
+      "truename": "ip:keno rely truck"
     },
     {
       "type": "ip",
       "input": "2001:db8::1",
       "value": "2001:db8::1",
       "scope": null,
-      "truename": "ip:lake young pod value menu onion touch let feed beam tank sized"
+      "truename": "ip:half eyes dog proud net zoom setup chair rush enemy party trail"
     },
     {
       "type": "uuid",
       "input": "123e4567-e89b-12d3-a456-426614174000",
       "value": "123e4567-e89b-12d3-a456-426614174000",
       "scope": null,
-      "truename": "uuid:good aged cache soon cast edit milk tied goes chef cause bike"
+      "truename": "uuid:video tan tag great temp of pan gig solar been once wine"
     },
     {
       "type": "semver",
       "input": "1.2.3-rc.1+build.004",
       "value": "1.2.3-rc.1+build.004",
       "scope": null,
-      "truename": "semver:with why onto feed fault boot taste reset long dome come suit close jeep pale lift shell orgy along nerve moss how judge range agree"
+      "truename": "semver:this weed zoo bold salad haven yield lift silk laser cold ping these chat since seven high did twin dark park sexy bear feel water"
     },
     {
       "type": "isbn",
       "input": "9780306406157",
       "value": "9780306406157",
       "scope": null,
-      "truename": "isbn:third loop wash"
+      "truename": "isbn:rock based rail"
     },
     {
       "type": "upc",
       "input": "036000291452",
       "value": "036000291452",
       "scope": null,
-      "truename": "upc:nail gauge sort"
+      "truename": "upc:vocal class own"
     },
     {
       "type": "cards",
@@ -251,7 +258,7 @@
       "input": "(1 2 3)",
       "value": "(1 2 3)",
       "scope": "",
-      "truename": "may gold"
+      "truename": "may hard"
     },
     {
       "type": "string",
@@ -272,28 +279,28 @@
       "input": "dfasdfasdf",
       "value": "dfasdfasdf",
       "scope": null,
-      "truename": "string:the fair age ear fun love"
+      "truename": "string:the wood doll reach input bull"
     },
     {
       "type": "string",
       "input": "dfasdfasdf",
       "value": "dfasdfasdf",
       "scope": "data",
-      "truename": "data:from pole alloy lip dual team"
+      "truename": "data:from cry rage her debt gel"
     },
     {
       "type": "string",
       "input": "dfasdfasdf",
       "value": "dfasdfasdf",
       "scope": "data:id",
-      "truename": "id:a taxes decor leaf buzz pin"
+      "truename": "id:a chain orbit hook cool major"
     },
     {
       "type": "string",
       "input": "dfasdfasdf",
       "value": "dfasdfasdf",
       "scope": "",
-      "truename": "date voice slope cream cork cute"
+      "truename": "back get odd bay drop issue"
     }
   ]
 }

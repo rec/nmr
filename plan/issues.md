@@ -273,15 +273,13 @@ need measurement. No application, deployment or test suite was run.
 
 ## Documentation, packaging and verification
 
-29. **The six-word capacity changed.** The historical
-    [initial assessment](nmr.md#initial-repository-assessment) uses 1,628
-    words. With [1,627 entries](../nmr/words.py#L14), summing the products
-    of the first one through six descending factors gives
-    18,390,125,331,924,727,879 payloads. That falls short of 2⁶⁴ by
-    56,618,741,784,823,737, even before routing. The first index equal to
-    that capacity needs seven words. Mark the old figure as historical.
-    Changing the vocabulary again would change names and needs a separate
-    format decision.
+29. **Resolved. Six-word capacity restored.** Adding `lime` brings the
+    vocabulary to 1,628 words. [The boundary test](../test/test_words.py)
+    round-trips the largest unsigned 64-bit index in six words. The README
+    explains how to recover values from the preceding 1,627-word list.
+    For intentional vocabulary changes, regenerate the examples with
+    `uv run --frozen --no-editable python -m scripts.refresh_format` and
+    review the fixture diff.
 
 30. **The browsing promise is stronger than the implementation.**
     The [README](../README.md#encode-decode-and-browse) says browsing returns

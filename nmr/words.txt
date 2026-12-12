@@ -1,6 +1,6 @@
 # Vocabulary selected from google-10000-english.txt, in its original order.
 # The article a is displayed as an before a vowel letter by the bundled vocabulary.
-# The default alphabet uses the first 1627 words.
+# The default alphabet uses the first 1628 words, ending at lime.
 
 the
 of

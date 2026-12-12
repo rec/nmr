@@ -11,7 +11,7 @@ from pathlib import Path
 from .count_words import CountWords
 
 FILE = Path(__file__).with_name("words.txt")
-COUNT_FOR_FILE = 1627
+COUNT_FOR_FILE = 1628
 
 
 class Words:
