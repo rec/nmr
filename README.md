@@ -462,5 +462,4 @@ otherwise delegates to the standard rational conversion; finite overflow raises
 `ZeroDivisionError` for zero denominators. Neither method changes the pair.
 `Int` lives in `nmr.types.integer`.
 
-See the [format and maintenance guide](doc/maintenance.md) for registry
-allocations, verification and deployment.
+See the [user guides](doc/index.md) for more examples.

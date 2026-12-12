@@ -1,0 +1,21 @@
+# Open a name in the browser
+
+1. Open [nmr](https://ax.to/nmr) and click the heading until it says **Name**.
+2. Select **All types** and paste `date:or music`. You should see `2000-02-29`.
+3. To try your own date, make a name in the terminal and paste the result.
+
+```sh
+nmr --operation encode --type date --value 1999-12-31
+```
+
+The browser uses the default vocabulary and date settings. Opening a link
+sends the query to the host.
+
+## Share a discovery
+
+Click the heading to explore **Clock** or **Count**. Pause on a value and
+copy **Object name**. The count can refer to a different position in the
+sequence, and the score may still be playing an earlier tune.
+
+The speaker starts muted. Click it to hear the music. Resume playback to
+continue Count or return Clock to the current time.
