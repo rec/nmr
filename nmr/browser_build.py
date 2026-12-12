@@ -49,6 +49,17 @@ def build_assets(destination: Path, base_path: str) -> None:
                 else sorted(root.rglob("*.py"))
             )
             for source in files:
+                # The browser handles standard games and international numbers.
+                # Keep the shortdata initializer imported by phonenumbers, but
+                # omit its lazy regional tables for emergency and service codes.
+                if name == "phonenumbers" and source.match("shortdata/region_*.py"):
+                    continue
+                if name == "chess" and source.name in {
+                    "gaviota.py",
+                    "syzygy.py",
+                    "polyglot.py",
+                }:
+                    continue
                 archive.write(source, Path(name) / source.relative_to(root))
             distribution = metadata.distribution(distribution_name)
             for entry in distribution.files or []:
@@ -64,22 +75,18 @@ def build_assets(destination: Path, base_path: str) -> None:
         digest.update(asset.read_bytes())
     revision = digest.hexdigest()[:16]
     for asset in assets:
-        if asset.suffix not in {".html", ".js", ".mjs"}:
+        if asset.suffix not in {".html", ".js", ".mjs"} or asset.name == "vexflow.js":
             continue
         text = asset.read_bytes().decode()
-        if asset.name != "vexflow.js":
-            for name in re.findall(
-                r'"(?:\./)?([\w.-]+\.(?:m?js|zip|py|css|svg|md))"', text
-            ):
-                if not (destination / name).is_file():
-                    raise ValueError(f"{asset.name} references missing asset {name}")
-        for reference in [*assets, archive_path]:
-            for prefix in ["", "./"]:
-                path = prefix + reference.name
-                text = text.replace(f'"{path}"', f'"{path}?v={revision}"')
-        asset.write_bytes(text.encode())
+        for name in REFERENCES.findall(text):
+            if not (destination / name).is_file():
+                raise ValueError(f"{asset.name} references missing asset {name}")
+        revised = REFERENCES.sub(lambda m: m[0][:-1] + f'?v={revision}"', text)
+        if revised != text:
+            asset.write_bytes(revised.encode())
 
 
+REFERENCES = re.compile(r'"(?:\./)?([\w.-]+\.(?:m?js|zip|py|css|svg|md))"')
 ASSETS = """
 .htaccess academico-OFL.txt app.js bravura-OFL.txt bridge.py clock-time.mjs
 count-runner.mjs description.mjs help.js help.md music-notation.mjs presentation.mjs

@@ -56,6 +56,7 @@ let playback = null;
 let silentWait = null;
 let queuedName = null;
 let clockBusy = false;
+let clockTimer = null;
 let latestReading = null;
 let selection = 0;
 let pendingPush = false;
@@ -309,6 +310,7 @@ function playCurrent() {
   return playback;
 }
 function activate(push = false) {
+  scheduleClock();
   if (mode !== "clock") {
     nextPhraseEpochSecond = null;
     pendingPush = false;
@@ -382,6 +384,7 @@ window.addEventListener("pagehide", (event) => {
 });
 pause.addEventListener("click", () => {
   paused = !paused;
+  scheduleClock();
   pause.setAttribute("aria-pressed", String(paused));
   pause.setAttribute("aria-label", paused ? "Play" : "Pause");
   pause.title = paused ? "Play" : "Pause";
@@ -462,8 +465,13 @@ for (const input of [scoreTop, scoreBottom, timeOnly, displayUTC]) input.addEven
 });
 for (const input of [document.querySelector("#tune-root"), document.querySelector("#tune-position")]) input.addEventListener("change", () => refresh());
 window.addEventListener("popstate", readURL);
+function scheduleClock() {
+  clearTimeout(clockTimer);
+  clockTimer = ready && mode === "clock" && !paused
+    ? setTimeout(tick, 1000 - Date.now() % 1000) : null;
+}
 function tick() {
-  setTimeout(tick, 1000 - Date.now() % 1000);
+  scheduleClock();
   if (mode === "clock" && ready && !paused) {
     const resuming = resumeAtMs !== null && Date.now() >= resumeAtMs;
     if (resuming) {
@@ -491,4 +499,3 @@ configured.then((info) => {
   sound.disabled = !player;
   pause.disabled = false;
 }).catch(report);
-tick();

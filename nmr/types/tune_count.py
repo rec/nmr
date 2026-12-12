@@ -1,7 +1,7 @@
 """Rational generating functions for whole-tune complexity counts."""
 
 from collections.abc import Mapping
-from functools import cache
+from functools import lru_cache
 from types import MappingProxyType
 
 
@@ -33,12 +33,13 @@ def coefficients(numerator: list[int], denominator: list[int], limit: int) -> li
     if denominator[0] != 1:
         raise ValueError("The rational denominator must have constant term one")
     result: list[int] = []
+    terms = [(i, n) for i, n in enumerate(denominator) if i and n]
     for cost in range(limit + 1):
         value = numerator[cost] if cost < len(numerator) else 0
-        value -= sum(
-            denominator[i] * result[cost - i]
-            for i in range(1, min(cost + 1, len(denominator)))
-        )
+        for offset, factor in terms:
+            if offset > cost:
+                break
+            value -= factor * result[cost - offset]
         result.append(value)
     return result
 
@@ -105,9 +106,15 @@ def note_duration_function() -> tuple[list[int], list[int]]:
     return numerator, polynomial_product(q, removed_q)
 
 
-@cache
-def production_counts() -> Mapping[str, tuple[int, ...]]:
-    return tune_counts(MAX_COST)
+def production_counts(cost: int) -> Mapping[str, tuple[int, ...]]:
+    """Share a small table for ordinary playback and grow in powers of two."""
+    limit = max(32, 1 << (cost - 1).bit_length())
+    return _cached_counts(min(limit, MAX_COST))
+
+
+@lru_cache(maxsize=3)
+def _cached_counts(limit: int) -> Mapping[str, tuple[int, ...]]:
+    return tune_counts(limit)
 
 
 def tune_counts(limit: int) -> Mapping[str, tuple[int, ...]]:

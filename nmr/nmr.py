@@ -40,36 +40,40 @@ class Nmr(Words):
 
     def encode(self, value: str, type_name: str, scope: str | None = None) -> Result:
         path, slots, codec = self.find_type(type_name)
-        if issubclass(codec, (Date, DateTime)):
-            index = codec.str_to_index(value, center_on_zoot=self.center_on_zoot)
-            canonical_value = codec.index_to_str(
-                index, center_on_zoot=self.center_on_zoot
-            )
-        else:
-            # Pad shorter permutations with a sentinel. There are at most
-            # (count + 1)**count padded payloads, even allowing repeats.
-            index = (
-                String.str_to_index(
-                    value, capacity_bits=self.count * self.count.bit_length()
-                )
-                if codec is String
-                else codec.str_to_index(value)
-            )
-            canonical_value = codec.index_to_str(index)
+        index = self.value_index(codec, value)
+        canonical_value = (
+            codec.index_to_str(index, center_on_zoot=self.center_on_zoot)
+            if issubclass(codec, (Date, DateTime))
+            else codec.index_to_str(index)
+        )
         prefix = path if scope is None else scope.casefold().strip(":")
         _, prefix_slots = self.root.lookup("" if prefix == "name" else prefix)
         if slots[: len(prefix_slots)] != prefix_slots:
             raise ValueError("Prefix scope does not contain the selected type")
-        truename = " ".join(self.to_truename(route(slots[len(prefix_slots) :], index)))
-        if prefix:
-            truename = short_prefix(self.root, prefix) + ":" + truename
         return Result(
             type=codec.label,
             value=canonical_value,
-            truename=truename,
+            truename=self.format_name(prefix, route(slots[len(prefix_slots) :], index)),
             vocabulary=self.identifier,
             canonical=True,
         )
+
+    def value_index(self, codec: type[TypeNamer], value: str) -> int:
+        if issubclass(codec, (Date, DateTime)):
+            return codec.str_to_index(value, center_on_zoot=self.center_on_zoot)
+        if codec is String:
+            # Pad shorter permutations with a sentinel. There are at most
+            # (count + 1)**count padded payloads, even allowing repeats.
+            return String.str_to_index(
+                value, capacity_bits=self.count * self.count.bit_length()
+            )
+        return codec.str_to_index(value)
+
+    def format_name(self, prefix: str, index: int) -> str:
+        truename = " ".join(self.to_truename(index))
+        if prefix:
+            truename = short_prefix(self.root, prefix) + ":" + truename
+        return truename
 
     def decode(
         self, truename: str, browse: bool = False, vocabulary: str | None = None
@@ -84,34 +88,36 @@ class Nmr(Words):
             payload = prefix or payload
             prefix = ""
         prefix = prefix.casefold()
-        node, slots = self.root.lookup(prefix)
+        node, _ = self.root.lookup(prefix)
         index = self.from_truename(payload.split())
         codec: type[TypeNamer]
         if isinstance(node, Category):
             codec, value_index, suffix = node.resolve_path(index, browse)
-            slots.extend(suffix)
         else:
-            codec, value_index = node, index
+            codec, value_index, suffix = node, index, []
         value = (
             codec.index_to_str(value_index, browse, center_on_zoot=self.center_on_zoot)
             if issubclass(codec, (Date, DateTime))
             else codec.index_to_str(value_index, browse)
         )
-        path = next(p for p, s, _ in self.root.leaves() if s == slots)
-        result = self.encode(value, path, prefix)
+        # Browsing can wrap a finite domain or redirect an unassigned slot.
+        # Recover its canonical index without decoding the same object twice.
+        canonical_index = route(suffix, self.value_index(codec, value))
+        name = self.format_name(prefix, canonical_index)
         normalized = " ".join(self.normalize(i) for i in payload.split())
         if prefix:
             normalized = short_prefix(self.root, prefix) + ":" + normalized
-        canonical = result.truename == normalized
+        canonical = name == normalized
         if not browse and not canonical:
             raise ValueError(
                 "Noncanonical truename; use browse explicitly to explore it"
             )
-        return result.model_copy(
-            update={
-                "canonical": canonical,
-                "truename": "name:" + result.truename if marked else result.truename,
-            }
+        return Result(
+            type=codec.label,
+            value=value,
+            vocabulary=self.identifier,
+            canonical=canonical,
+            truename="name:" + name if marked else name,
         )
 
     def find_type(self, type_name: str) -> tuple[str, list[int], type[TypeNamer]]:

@@ -60,15 +60,12 @@ def display_value(
         header, _, moves = value.partition(":")
         board = GoBoard(int(header.split("x")[0]))
         for token in moves.split():
-            move = board.parse_move(token)
-            if (state := board.after_move(move)) is None:
-                raise ValueError(f"Illegal Go move: {token}")
-            board.play(move, state)
+            board.play(board.parse_move(token))
         return {
             "kind": kind,
             "size": board.size,
             "board": list(board.stones),
-            "moves": [board.format_move(i) for i in board.legal_moves()],
+            "moves": [board.format_move(i) for i in board.legal_points()],
             "turn": "Black" if board.turn == 1 else "White",
             "undo": bool(moves),
             "terminal": board.passes == 2,

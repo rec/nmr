@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from functools import cached_property
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -54,16 +55,24 @@ class Category(BaseModel, frozen=True):
         if not path:
             return self, []
         path = path.removeprefix(":")
-        matches = [
-            (n, s) for p, s, n in self.nodes() if p == path or p.endswith(":" + path)
-        ]
+        matches = self._paths.get(path, [])
         # Bare time names the leaf; real:time still addresses its category.
         if path == "time" and len(matches) > 1:
             matches = [(n, s) for n, s in matches if not isinstance(n, Category)]
         if len(matches) != 1:
             raise ValueError(f"Unknown or ambiguous category or type: {path}")
         node, slots = matches[0]
-        return node, slots
+        return node, list(slots)
+
+    @cached_property
+    def _paths(self) -> dict[str, list[tuple[Category | type[TypeNamer], list[int]]]]:
+        """Index only valid suffixes. Never cache arbitrary input strings."""
+        paths: dict[str, list[tuple[Category | type[TypeNamer], list[int]]]] = {}
+        for path, slots, node in self.nodes():
+            while path:
+                paths.setdefault(path, []).append((node, slots))
+                path = path.partition(":")[2]
+        return paths
 
     def resolve(self, index: int, browse: bool = False) -> tuple[type[TypeNamer], int]:
         codec, local, _ = self.resolve_path(index, browse)

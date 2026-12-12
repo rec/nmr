@@ -4,10 +4,19 @@ export function highlightScore(container, seconds, bpm = 180) {
   const timeline = timelines.get(container.firstElementChild);
   if (!timeline) return;
   const beat = seconds === null ? -1 : seconds * bpm / 60;
-  const current = timeline.symbols.find((i) => beat >= i.start && beat < i.end)?.element;
+  const { symbols, active } = timeline;
+  if (active && beat >= active.start && beat < active.end) return;
+  let low = 0;
+  let high = symbols.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (symbols[mid].end <= beat) low = mid + 1;
+    else high = mid;
+  }
+  const current = beat < 0 ? undefined : symbols[low];
   if (current === timeline.active) return;
-  timeline.active?.classList.toggle("playing-symbol", false);
-  current?.classList.toggle("playing-symbol", true);
+  active?.element?.classList.toggle("playing-symbol", false);
+  current?.element?.classList.toggle("playing-symbol", true);
   timeline.active = current;
 }
 

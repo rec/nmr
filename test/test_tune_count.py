@@ -98,8 +98,21 @@ def test_more_simple_notes_outrank_fewer_complex_notes() -> None:
     assert repeated.index() < Tune.from_text("@1 12@1").index()
 
 
+@pytest.mark.parametrize("cost", [32, 33, 64, 65, 128, 129, 256])
+def test_tune_layer_boundaries_keep_their_first_index(cost: int) -> None:
+    first = tune_counts(cost)["starts"][cost]
+    phrase = Tune.from_index(first)
+    assert phrase.text().split() == ["@1"] * cost
+    assert phrase.index() == first
+
+
+def test_in_range_cost_can_still_exceed_the_index_limit() -> None:
+    with pytest.raises(ValueError, match="4096 bits"):
+        Tune.from_text("@1 2048@1").index()
+
+
 def test_out_of_limit_tunes_keep_their_indices_in_the_mathematical_order() -> None:
-    tables = tune_counts(4096)
+    tables = tune_counts(514)
     # The first tune at cost 257 consists of 257 repeated one-beat notes.
     with pytest.raises(ValueError, match="256 attacked"):
         Tune.from_index(tables["starts"][257])

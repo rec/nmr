@@ -118,8 +118,8 @@ def convert(request_json: str) -> str:
 def count(request_json: str) -> str:
     request = CountRequest.model_validate_json(request_json)
     index = (
-        _engine.truename_index(
-            _engine.encode(request.source_value, request.source_type).truename, False
+        _engine.value_index(
+            _engine.find_type(request.source_type)[2], request.source_value
         )
         if request.source_type
         else parse_integer(request.value)

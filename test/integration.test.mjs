@@ -89,10 +89,25 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
     },
     drawScore(container, value) { container.textContent = value.value; }, highlightScore() {},
     performance: { now: () => now },
-    setTimeout(fn, delay) { timers.push({ name: fn.name, fn() { now += delay; fn(); }, delay }); return timers.length; }, clearTimeout() {},
+    setTimeout(fn, delay) { timers.push({ name: fn.name, fn() { now += delay; fn(); }, delay }); return timers.length; },
+    clearTimeout(id) { if (id) timers[id - 1].canceled = true; },
   });
   return app;
 }
+
+test("the one-second timer only runs in an active Clock", async () => {
+  const app = page("http://localhost/?mode=name"); await flush();
+  const clocks = () => app.timers.filter(i => i.name === "tick" && !i.canceled);
+  assert.equal(clocks().length, 0);
+  app.switch("clock"); await flush();
+  assert.equal(clocks().length, 1);
+  app.element("#pause-toggle").click();
+  assert.equal(clocks().length, 0);
+  app.element("#pause-toggle").click();
+  assert.equal(clocks().length, 1);
+  app.switch("count"); await flush();
+  assert.equal(clocks().length, 0);
+});
 
 test("slow Clock coalesces ticks, displays completed work and survives blocked history", async () => {
   const app = page("http://localhost/?mode=clock");
@@ -378,9 +393,7 @@ test("pause is hidden in Name and retained when returning to Count or Clock", as
   assert.equal(app.element("#pause-toggle").attributes["aria-pressed"], "true");
   assert.equal(app.player.context.state, "suspended");
   app.switch("count"); await flush();
-  const calls = app.calls.length;
-  app.tick(); await flush();
-  assert.equal(app.calls.length, calls);
+  assert.ok(!app.timers.some(i => i.name === "tick" && !i.canceled));
   assert.equal(app.element("#count-value").value, "123");
 });
 

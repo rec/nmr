@@ -57,6 +57,7 @@ const { loadPyodide } = require("pyodide");
     ["frac", "2/4"],
     ["date", "2000-02-29"],
     ["chess", "e4 e5 Nf3"],
+    ["chess", "1. e4 e5 2. Nf3 *"],
     ["go", "9x9:D4 E4 pass pass"],
     ["phone", "+44 (0)20 7946 0958 ext. 004"],
     ["tune", "@1 2@1/2 2@1/2 r@1/3 -1@2/3 @1"],

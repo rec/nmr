@@ -34,6 +34,12 @@ def test_growth_preserves_old_allocations() -> None:
         assert new.resolve(route([3, 0], i)) == (Int, i)
 
 
+def test_editing_a_lookup_result_cannot_change_other_routes() -> None:
+    root = Category("", Category("math", Int))
+    root.lookup("int")[1].append(2)
+    assert root.lookup("math:int") == (Int, [0, 0])
+
+
 def test_root_order_and_unassigned_slots() -> None:
     assert [label(i) for i in ROOT.children] == [
         "pure",

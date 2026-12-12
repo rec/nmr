@@ -133,7 +133,10 @@ class Tune(BaseModel, TypeNamer, frozen=True):
         )
         if cost > tune_count.MAX_COST:
             raise ValueError("Tune work limit: total complexity exceeds 4096")
-        tables = tune_count.production_counts()
+        # The previous layer alone has five choices per step after the first.
+        if cost >= 2 and 5 ** (cost - 2) >= 1 << MAX_INDEX_BITS:
+            raise ValueError("Tune work limit: index exceeds 4096 bits")
+        tables = tune_count.production_counts(cost)
         remaining = cost - tune_count.ATTACK_COST
         rank, remaining = rank_duration(
             self.notes[0].duration, remaining, tables["suffix"], sounding=True
@@ -179,7 +182,8 @@ class Tune(BaseModel, TypeNamer, frozen=True):
     @classmethod
     def from_index(cls, index: int) -> Tune:
         check_index(index)
-        tables = tune_count.production_counts()
+        # Five steps give 5**5 choices, more than eleven bits.
+        tables = tune_count.production_counts(1 + 5 * ((index.bit_length() + 10) // 11))
         if index >= tables["starts"][-1]:
             raise ValueError("Tune work limit: total complexity exceeds 4096")
         cost = bisect_right(tables["starts"], index) - 1
@@ -327,7 +331,7 @@ def playback_seconds(events: list[Event], bpm: int) -> list[dict[str, float | in
 def rank_duration(
     value: Fraction, budget: int, completions: tuple[int, ...], sounding: bool = False
 ) -> tuple[int, int]:
-    tables = tune_count.production_counts()
+    tables = tune_count.production_counts(budget)
     kind = "note_duration" if sounding else "duration"
     weight = duration_cost(value)
     rank = sum(tables[kind][i] * completions[budget - i] for i in range(weight))
@@ -339,23 +343,21 @@ def rank_duration(
 def unrank_duration(
     rank: int, budget: int, completions: tuple[int, ...], sounding: bool = False
 ) -> tuple[Fraction, int, int]:
-    tables = tune_count.production_counts()
+    tables = tune_count.production_counts(budget)
     kind = "note_duration" if sounding else "duration"
-    for weight in range(budget + 1):
+    for weight in range(min(budget, MAX_WEIGHT) + 1):
         suffixes = completions[budget - weight]
         count = tables[kind][weight] * suffixes
         if rank >= count:
             rank -= count
             continue
         ordinal, rank = divmod(rank, suffixes)
-        if weight > MAX_WEIGHT:
-            raise ValueError("Tune work limit: duration weight exceeds 512")
         return (
             duration_value(tables[kind + "_starts"][weight] + ordinal, sounding),
             rank,
             budget - weight,
         )
-    raise AssertionError("Duration completion count is inconsistent")
+    raise ValueError("Tune work limit: duration weight exceeds 512")
 
 
 def duration_parts(value: Fraction) -> tuple[int, int, int, int]:
@@ -403,7 +405,7 @@ def duration_index(value: Fraction, sounding: bool = False) -> int:
     u, a, b, h = duration_parts(value)
     weight = duration_cost(value)
     kind = "note_duration_starts" if sounding else "duration_starts"
-    index = tune_count.production_counts()[kind][weight]
+    index = tune_count.production_counts(weight)[kind][weight]
     for i in range(h + 1):
         for j in (0, 1):
             exponent, remainder = divmod(
@@ -422,20 +424,12 @@ def duration_value(index: int, sounding: bool = False) -> Fraction:
     if index < 0:
         raise ValueError("Expected a nonnegative duration index")
     kind = "note_duration_starts" if sounding else "duration_starts"
-    layers = tune_count.production_counts()[kind]
-    if index >= layers[MAX_WEIGHT + 1]:
+    # Integers alone supply 2**bits - 1 durations through weight 4*(bits-1).
+    limit = min(MAX_WEIGHT, tune_count.NUMERATOR_COST * index.bit_length())
+    layers = tune_count.production_counts(limit)[kind]
+    if index >= layers[limit + 1]:
         raise ValueError("Tune work limit: duration weight exceeds 512")
-    lower, upper = (
-        0,
-        min(MAX_WEIGHT + 1, tune_count.NUMERATOR_COST * (index + 1).bit_length() + 1),
-    )
-    while upper - lower > 1:
-        middle = (lower + upper) // 2
-        if layers[middle] <= index:
-            lower = middle
-        else:
-            upper = middle
-    weight = lower
+    weight = bisect_right(layers, index) - 1
     index -= layers[weight]
     for h in range(weight // tune_count.NUMERATOR_COST + 1):
         for b in (0, 1):

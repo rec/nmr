@@ -12,7 +12,9 @@ def test_single_move_replay_matches_a_ranked_19_by_19_game() -> None:
     board = GoBoard(19)
     for token in value.partition(":")[2].split():
         point = board.parse_move(token)
-        board.play(point, board.legal_moves()[point])
+        states = board.legal_moves()
+        assert board.legal_points() == list(states)
+        board.play(point, states[point])
     display = display_value("go", value, TimeSignature())
     assert display["board"] == list(board.stones)
     assert display["moves"] == [board.format_move(i) for i in board.legal_moves()]
