@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from .category import Category, route
 from .registry import ROOT
 from .type_name import TypeNamer
+from .types.string import String
 from .types.temporal import Date, DateTime
 from .types.tune import Tune
 from .words import Words
@@ -45,7 +46,15 @@ class Nmr(Words):
                 index, center_on_zoot=self.center_on_zoot
             )
         else:
-            index = codec.str_to_index(value)
+            # Pad shorter permutations with a sentinel. There are at most
+            # (count + 1)**count padded payloads, even allowing repeats.
+            index = (
+                String.str_to_index(
+                    value, capacity_bits=self.count * self.count.bit_length()
+                )
+                if codec is String
+                else codec.str_to_index(value)
+            )
             canonical_value = codec.index_to_str(index)
         prefix = path if scope is None else scope.casefold().strip(":")
         _, prefix_slots = self.root.lookup("" if prefix == "name" else prefix)
@@ -75,11 +84,12 @@ class Nmr(Words):
             payload = prefix or payload
             prefix = ""
         prefix = prefix.casefold()
-        node, _ = self.root.lookup(prefix)
+        node, slots = self.root.lookup(prefix)
         index = self.from_truename(payload.split())
         codec: type[TypeNamer]
         if isinstance(node, Category):
-            codec, value_index = node.resolve(index, browse)
+            codec, value_index, suffix = node.resolve_path(index, browse)
+            slots.extend(suffix)
         else:
             codec, value_index = node, index
         value = (
@@ -87,7 +97,7 @@ class Nmr(Words):
             if issubclass(codec, (Date, DateTime))
             else codec.index_to_str(value_index, browse)
         )
-        path = next(p for p, _, c in self.root.leaves() if c is codec)
+        path = next(p for p, s, _ in self.root.leaves() if s == slots)
         result = self.encode(value, path, prefix)
         normalized = " ".join(self.normalize(i) for i in payload.split())
         if prefix:
@@ -147,4 +157,9 @@ def short_prefix(root: Category, prefix: str) -> str:
     short = prefix.rsplit(":", 1)[-1]
     if short in {"", "name"}:
         return short
-    return short if root.lookup(short)[1] == root.lookup(prefix)[1] else prefix
+    slots = root.lookup(prefix)[1]
+    try:
+        short_slots = root.lookup(short)[1]
+    except ValueError:
+        return prefix
+    return short if short_slots == slots else prefix

@@ -13,9 +13,18 @@ class String(TypeNamer):
     description = "Unicode text excluding C0/C1 controls, DELETE, and surrogates"
 
     @staticmethod
-    def str_to_index(value: str) -> int:
-        digits = [character_index(i) for i in value]
-        remaining = sum((1 + i // len(LETTERS)).bit_length() for i in digits)
+    def str_to_index(value: str, *, capacity_bits: int | None = None) -> int:
+        digits = []
+        remaining = 0
+        for character in value:
+            digit = character_index(character)
+            remaining += (1 + digit // len(LETTERS)).bit_length()
+            # The previous layer alone has at least 32**(cost-1) entries.
+            if capacity_bits is not None and 5 * (remaining - 1) >= capacity_bits:
+                raise ValueError(
+                    "Vocabulary capacity exceeded; choose a larger word list"
+                )
+            digits.append(digit)
         counts, starts = string_counts(remaining)
         index = starts[remaining]
         for digit in digits:
@@ -54,7 +63,7 @@ class String(TypeNamer):
 
 
 @lru_cache(maxsize=1)
-def string_counts(limit: int) -> tuple[list[int], list[int]]:
+def string_counts(limit: int) -> tuple[tuple[int, ...], tuple[int, ...]]:
     """Count exact-cost strings and strictly preceding layers, including empty."""
     counts = [1]
     starts = [0, 1]
@@ -67,7 +76,7 @@ def string_counts(limit: int) -> tuple[list[int], list[int]]:
             )
         )
         starts.append(starts[-1] + counts[-1])
-    return counts, starts
+    return tuple(counts), tuple(starts)
 
 
 def character_index(character: str) -> int:

@@ -7,6 +7,7 @@ import unicodedata
 from collections.abc import Sequence
 from functools import cached_property
 from pathlib import Path
+from types import MappingProxyType
 
 from .count_words import CountWords
 
@@ -21,10 +22,10 @@ class Words:
         count: int | None = None,
         ignore_case: bool = True,
     ) -> None:
-        self.article_variants = words is None or (
+        self._article_variants = words is None or (
             isinstance(words, Path) and words.resolve() == FILE.resolve()
         )
-        self.ignore_case = ignore_case
+        self._ignore_case = ignore_case
         if words is None:
             words = FILE
             if count is None:
@@ -46,10 +47,29 @@ class Words:
             if not 1 <= count <= len(tokens):
                 raise ValueError("Word count must be between 1 and the vocabulary size")
             tokens = tokens[:count]
-        self.words = tuple(tokens)
-        self.count = len(tokens)
-        self.inverse = {w: i for i, w in enumerate(tokens)}
+        self._words = tuple(tokens)
+        self._inverse = MappingProxyType({w: i for i, w in enumerate(tokens)})
         self._counts = CountWords(self.count)
+
+    @property
+    def words(self) -> tuple[str, ...]:
+        return self._words
+
+    @property
+    def count(self) -> int:
+        return len(self._words)
+
+    @property
+    def inverse(self) -> MappingProxyType[str, int]:
+        return self._inverse
+
+    @property
+    def ignore_case(self) -> bool:
+        return self._ignore_case
+
+    @property
+    def article_variants(self) -> bool:
+        return self._article_variants
 
     def normalize(self, word: str) -> str:
         word = unicodedata.normalize("NFC", word)
@@ -102,13 +122,12 @@ class Words:
             ]
         return words
 
+    def token(self, word: str) -> str:
+        normalized = self.normalize(word)
+        return "a" if self.article_variants and normalized == "an" else normalized
+
     def from_truename(self, truename: Sequence[str]) -> int:
-        words = [
-            "a"
-            if self.article_variants and self.normalize(i) == "an"
-            else self.normalize(i)
-            for i in truename
-        ]
+        words = [self.token(i) for i in truename]
         if not words:
             raise ValueError("A truename needs at least one word")
         if len(words) != len(set(words)):
@@ -116,20 +135,20 @@ class Words:
         unknown = [i for i in words if i not in self.inverse]
         if unknown:
             raise ValueError("Unrecognized words: " + ", ".join(unknown))
-        indexes = [self.inverse[i] for i in reversed(words)]
-        digits = [n - sum(i < n for i in indexes[:j]) for j, n in enumerate(indexes)]
+        used: list[int] = []
+        digits = []
+        for word in reversed(words):
+            index = self.inverse[word]
+            position = bisect.bisect_left(used, index)
+            digits.append(index - position)
+            used.insert(position, index)
         total = 0
         for i, digit in enumerate(reversed(digits)):
             total = total * (self.count - len(digits) + i + 1) + digit
         return self.count_words(len(words) - 1) + total
 
     def is_truename(self, words: Sequence[str]) -> bool:
-        tokens = [
-            "a"
-            if self.article_variants and self.normalize(i) == "an"
-            else self.normalize(i)
-            for i in words
-        ]
+        tokens = [self.token(i) for i in words]
         return (
             bool(tokens)
             and len(tokens) == len(set(tokens))

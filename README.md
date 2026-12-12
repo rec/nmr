@@ -65,6 +65,11 @@ Without `--value`, the CLI reads stdin, or prompts when used in a terminal.
 `--value` preserves its entire argument, including whitespace, `#`, and newlines.
 There is no implicit type guessing or country inference.
 
+If you call `describe_input` from Python, bare digits select an integer and
+a leading plus selects a phone number. Use `int: +42` or `upc: 036000291452`
+to force a type. A grouped UPC such as `0-36000-29145-2` is recognized
+automatically. Times must use whole seconds.
+
 The convenience marker `name:` explicitly identifies a truename. It adds no
 category or radix step: `name:the of` and `the of` have the same index, as do
 `name:tune:the` and `tune:the`. Matching the marker ignores case. Use `--scope name`

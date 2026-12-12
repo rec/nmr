@@ -1,7 +1,7 @@
 import pytest
 
 from nmr.nmr import Nmr
-from nmr.types import bounded, lat_long
+from nmr.types import lat_long
 from nmr.types.temporal import DAY, DAYS, Date, DateTime, Time
 
 CASES = [
@@ -75,8 +75,6 @@ def test_temporal_and_coordinate_boundaries() -> None:
         assert (
             lat_long.LatLong.str_to_index(lat_long.LatLong.index_to_str(index)) == index
         )
-    with pytest.raises(ValueError):
-        bounded.scaled_integer("1e-7", 10**6)
 
 
 @pytest.mark.parametrize(

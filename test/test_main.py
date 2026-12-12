@@ -1,9 +1,38 @@
 import io
 from pathlib import Path
 
+import pytest
 from pytest import MonkeyPatch
 
 from nmr._main import Main
+
+
+def test_export_preserves_original_and_existing_files(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    source = tmp_path / "source"
+    source.write_bytes(b"# original\na\nb\n")
+    target = tmp_path / "alias"
+    target.hardlink_to(source)
+    for path in (source, target):
+        with pytest.raises(ValueError, match="input vocabulary"):
+            Main(word_file=source, word_count=1, export_words=path).run(
+                io.StringIO(), io.StringIO(), io.StringIO()
+            )
+    assert source.read_bytes() == b"# original\na\nb\n"
+    old = tmp_path / "export"
+    old.write_bytes(b"old")
+
+    def fail(path: Path, data: bytes) -> None:
+        path.write_text("partial")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_bytes", fail)
+    with pytest.raises(OSError, match="disk full"):
+        Main(word_file=source, export_words=old).run(
+            io.StringIO(), io.StringIO(), io.StringIO()
+        )
+    assert old.read_bytes() == b"old"
 
 
 def test_streams_preserve_hashes_and_report_each_error() -> None:
@@ -101,8 +130,6 @@ def test_browsing_prints_canonical_truename_to_stderr() -> None:
 
 
 def test_encoding_requires_an_explicit_type() -> None:
-    import pytest
-
     with pytest.raises(ValueError, match="requires --type"):
         Main(operation="encode", value="1").run(
             io.StringIO(), io.StringIO(), io.StringIO()

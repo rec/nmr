@@ -5,6 +5,19 @@ import pytest
 from nmr.words import FILE, Words
 
 
+def test_lookup_policy_cannot_drift_from_vocabulary_identity() -> None:
+    engine = Words()
+    fingerprint = engine.identifier
+    with pytest.raises(AttributeError):
+        engine.article_variants = False
+    with pytest.raises(AttributeError):
+        engine.ignore_case = False
+    with pytest.raises(TypeError):
+        engine.inverse["the"] = 1
+    assert engine.identifier == fingerprint
+    assert engine.from_truename(["THE"]) == 0
+
+
 def test_six_words_cover_every_unsigned_64_bit_index() -> None:
     engine = Words()
     assert engine.words[-1] == "lime"

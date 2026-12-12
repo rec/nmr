@@ -1,6 +1,23 @@
 import pytest
 
+from nmr.category import Category
 from nmr.nmr import Nmr
+from nmr.types.integer import Int
+
+
+def test_repeated_codec_keeps_its_branch() -> None:
+    engine = Nmr(root=Category("", Category("left", Int), Category("right", Int)))
+    for branch in ("left", "right"):
+        for scope in (None, branch, ""):
+            name = engine.encode("42", branch + ":int", scope)
+            if scope is None:
+                assert name.truename.startswith(branch + ":int:")
+            assert engine.decode(name.truename) == name
+
+
+def test_string_exceeding_capacity_stops_before_ranking() -> None:
+    with pytest.raises(ValueError, match="capacity"):
+        Nmr().encode("a" * 100_000, "string")
 
 
 @pytest.mark.parametrize(

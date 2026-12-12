@@ -4,6 +4,19 @@ import pytest
 from nmr.types.chess import Chess
 
 
+def test_only_mainline_plies_count_towards_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("nmr.types.chess.MAX_PLIES", 2)
+    assert Chess.str_to_index("1. e4 (1. d4 d5 2. c4) e5 *") == Chess.str_to_index(
+        "e4 e5"
+    )
+    with pytest.raises(ValueError, match="work limit"):
+        Chess.str_to_index("1. e4 e5 2. Nf3 *")
+    with pytest.raises(ValueError, match="nonnegative"):
+        Chess.index_to_str(-1, browse=True)
+
+
 def test_browsed_games_are_reachable() -> None:
     for index in [0, 1, 20, 21, 123456789, 2**256, 2**1000]:
         board = chess.Board()

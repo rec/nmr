@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from bisect import bisect_right
 from fractions import Fraction
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, NoReturn
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
@@ -32,10 +32,25 @@ class Note(BaseModel, frozen=True):
         return value
 
 
+class NoteList(list[Note]):
+    """Keep the validated phrase intact, including through list operations."""
+
+    def reject_change(self, *args: object, **kwargs: object) -> NoReturn:
+        raise TypeError("Tune notes are read-only")
+
+    __setitem__ = __delitem__ = __iadd__ = __imul__ = reject_change
+    clear = extend = insert = pop = remove = reverse = sort = append = reject_change
+
+
 class Tune(BaseModel, TypeNamer, frozen=True):
     notes: list[Note] = Field(min_length=1, max_length=256)
     label: ClassVar[str] = "tune"
     description: ClassVar[str] = "Melody and rhythm: @1 2@1/2 r@1/3 -1@2/3"
+
+    @field_validator("notes")
+    @classmethod
+    def freeze_notes(cls, notes: list[Note]) -> list[Note]:
+        return NoteList(notes)
 
     @model_validator(mode="after")
     def validate_phrase(self) -> Tune:
@@ -110,9 +125,9 @@ class Tune(BaseModel, TypeNamer, frozen=True):
         cost += sum(
             tune_count.pitch_cost(i.step) + gap_cost(i.gap) for i in self.notes[1:]
         )
-        if cost > MAX_COST:
+        if cost > tune_count.MAX_COST:
             raise ValueError("Tune work limit: total complexity exceeds 4096")
-        tables = tune_count.tune_counts(MAX_COST)
+        tables = tune_count.production_counts()
         remaining = cost - tune_count.ATTACK_COST
         rank, remaining = rank_duration(
             self.notes[0].duration, remaining, tables["suffix"], sounding=True
@@ -158,7 +173,7 @@ class Tune(BaseModel, TypeNamer, frozen=True):
     @classmethod
     def from_index(cls, index: int) -> Tune:
         check_index(index)
-        tables = tune_count.tune_counts(MAX_COST)
+        tables = tune_count.production_counts()
         if index >= tables["starts"][-1]:
             raise ValueError("Tune work limit: total complexity exceeds 4096")
         cost = bisect_right(tables["starts"], index) - 1
@@ -294,9 +309,9 @@ def gap_cost(value: Fraction) -> int:
 
 
 def rank_duration(
-    value: Fraction, budget: int, completions: list[int], sounding: bool = False
+    value: Fraction, budget: int, completions: tuple[int, ...], sounding: bool = False
 ) -> tuple[int, int]:
-    tables = tune_count.tune_counts(MAX_COST)
+    tables = tune_count.production_counts()
     kind = "note_duration" if sounding else "duration"
     weight = duration_cost(value)
     rank = sum(tables[kind][i] * completions[budget - i] for i in range(weight))
@@ -306,9 +321,9 @@ def rank_duration(
 
 
 def unrank_duration(
-    rank: int, budget: int, completions: list[int], sounding: bool = False
+    rank: int, budget: int, completions: tuple[int, ...], sounding: bool = False
 ) -> tuple[Fraction, int, int]:
-    tables = tune_count.tune_counts(MAX_COST)
+    tables = tune_count.production_counts()
     kind = "note_duration" if sounding else "duration"
     for weight in range(budget + 1):
         suffixes = completions[budget - weight]
@@ -372,7 +387,7 @@ def duration_index(value: Fraction, sounding: bool = False) -> int:
     u, a, b, h = duration_parts(value)
     weight = duration_cost(value)
     kind = "note_duration_starts" if sounding else "duration_starts"
-    index = tune_count.tune_counts(MAX_COST)[kind][weight]
+    index = tune_count.production_counts()[kind][weight]
     for i in range(h + 1):
         for j in (0, 1):
             exponent, remainder = divmod(
@@ -391,7 +406,7 @@ def duration_value(index: int, sounding: bool = False) -> Fraction:
     if index < 0:
         raise ValueError("Expected a nonnegative duration index")
     kind = "note_duration_starts" if sounding else "duration_starts"
-    layers = tune_count.tune_counts(MAX_COST)[kind]
+    layers = tune_count.production_counts()[kind]
     if index >= layers[MAX_WEIGHT + 1]:
         raise ValueError("Tune work limit: duration weight exceeds 512")
     lower, upper = (
@@ -435,4 +450,3 @@ MAX_NOTES = 256
 MAX_WEIGHT = 512
 MAX_INDEX_BITS = 4096
 MAX_TEXT = 20000
-MAX_COST = 4096

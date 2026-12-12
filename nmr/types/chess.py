@@ -23,15 +23,15 @@ class Chess(TypeNamer):
             game = chess.pgn.read_game(source, Visitor=StrictBuilder)
             if game is None:
                 raise ValueError("No PGN game found")
-            if game.board().fen() != board.fen():
+            if game.root().fen() != board.fen():
                 raise ValueError(
                     "Chess games must start from the standard initial position"
                 )
             if source.read().strip():
                 raise ValueError("Provide only one PGN game")
-            tokens = [i.uci() for i in game.mainline_moves()]
+            tokens = [i.uci() for i in game.move_stack]
         else:
-            tokens = value.split()
+            tokens = value.split(maxsplit=MAX_PLIES)
         if len(tokens) > MAX_PLIES:
             raise ValueError("Chess game exceeds the 4096-ply work limit")
         for token in tokens:
@@ -48,6 +48,8 @@ class Chess(TypeNamer):
 
     @staticmethod
     def index_to_str(index: int, browse: bool = False) -> str:
+        if index < 0:
+            raise ValueError("Expected a nonnegative chess index")
         board = chess.Board()
         tokens = []
         while index:
@@ -65,7 +67,11 @@ class Chess(TypeNamer):
         return " ".join(tokens)
 
 
-class StrictBuilder(chess.pgn.GameBuilder):
+class StrictBuilder(chess.pgn.BoardBuilder):
+    def visit_move(self, board: chess.Board, move: chess.Move) -> None:
+        if len(board.move_stack) >= MAX_PLIES:
+            raise ValueError("Chess game exceeds the 4096-ply work limit")
+
     def handle_error(self, error: Exception) -> None:
         raise ValueError(f"Invalid PGN: {error}") from error
 

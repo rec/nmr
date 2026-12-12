@@ -10,6 +10,13 @@ from nmr.types.tune import Tune
 from nmr.web import bridge
 
 
+@pytest.mark.parametrize("value", ["12:34:56.2", "2000-02-29T12:34:56.2"])
+def test_fractional_time_is_not_an_ip_address(value: str) -> None:
+    result = describe_input(value, Nmr())
+    assert result.truename is None
+    assert "whole seconds" in result.message
+
+
 @pytest.mark.parametrize("position,anchor", [("start", 0), ("middle", 1), ("end", -1)])
 def test_every_browser_preview_respects_the_selected_pitch_position(
     position: str, anchor: int
@@ -38,6 +45,8 @@ def test_every_browser_preview_respects_the_selected_pitch_position(
         ("42", "int"),
         ("-42", "int"),
         ("9780306406157", "int"),
+        ("036000291452", "int"),
+        ("0-36000-29145-2", "upc"),
         ("+1", "phone"),
         ("+44 (0)20 7946 0958", "phone"),
         ("8/5", "frac"),
@@ -110,6 +119,7 @@ def test_description_words_remain_literal_text(value: str) -> None:
         ('STRING: "  Tom R  "', "string", "  Tom R  "),
         ('string: ""', "string", ""),
         ("upc: 036000291452", "upc", "036000291452"),
+        ("int: +42", "int", "42"),
         ("date: 2000-02-29", "date", "2000-02-29"),
         ("chess: ", "chess", ""),
     ],

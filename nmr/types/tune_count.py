@@ -1,6 +1,8 @@
 """Rational generating functions for whole-tune complexity counts."""
 
-from functools import lru_cache
+from collections.abc import Mapping
+from functools import cache
+from types import MappingProxyType
 
 
 def polynomial_sum(*terms: list[int]) -> list[int]:
@@ -103,8 +105,12 @@ def note_duration_function() -> tuple[list[int], list[int]]:
     return numerator, polynomial_product(q, removed_q)
 
 
-@lru_cache(maxsize=1)
-def tune_counts(limit: int) -> dict[str, list[int]]:
+@cache
+def production_counts() -> Mapping[str, tuple[int, ...]]:
+    return tune_counts(MAX_COST)
+
+
+def tune_counts(limit: int) -> Mapping[str, tuple[int, ...]]:
     """Count completions at each stage, all by rational series recurrences.
 
     D=N/Q counts gaps, M/R counts sounding durations >=1/24 beat.
@@ -151,11 +157,12 @@ def tune_counts(limit: int) -> dict[str, list[int]]:
         polynomial_product(r, cumulative_q),
         limit + 1,
     )
-    return tables
+    return MappingProxyType({k: tuple(v) for k, v in tables.items()})
 
 
 # Enumeration constants, editable together before release, never runtime settings.
 ATTACK_COST = 1
+MAX_COST = 4096
 STEP_COST = 1
 FREE_STEPS = 2
 REST_COST = 1

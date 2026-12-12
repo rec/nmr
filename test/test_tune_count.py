@@ -5,8 +5,23 @@ from functools import cache
 
 import pytest
 
+from nmr.types.string import string_counts
 from nmr.types.tune import Note, Tune, duration_cost
 from nmr.types.tune_count import tune_counts
+
+
+def test_rank_tables_and_phrase_cannot_be_edited() -> None:
+    tables = tune_counts(6)
+    with pytest.raises(TypeError):
+        tables["starts"][1] = 4
+    with pytest.raises(TypeError):
+        tables["starts"] = ()
+    with pytest.raises(TypeError):
+        string_counts(3)[0][0] = 0
+    phrase = Tune.from_text("@1")
+    with pytest.raises(TypeError):
+        phrase.notes.clear()
+    assert phrase.index() == 0
 
 
 @cache

@@ -36,16 +36,8 @@ need measurement. No application, deployment or test suite was run.
    current phrase, cancel its timer or voices, and retain only the latest
    waiting selection. Check that a late completion cannot end its successor.
 
-4. **An oversized string can exhaust memory before vocabulary overflow is detected.**
-   [String.str_to_index](../nmr/types/string.py#L16) builds two tables up to
-   the full input cost. Each new count has at least as many bits as the
-   corresponding power of 52. Total storage grows quadratically in cost,
-   and the one-entry cache retains the last tables. A 100,000-letter line
-   requires over 3 GB just for the integer bits in `counts`, before `starts`
-   and Python overhead. [Nmr.encode](../nmr/nmr.py#L40) checks vocabulary
-   capacity only after ranking and decoding the string again. Use a cheap
-   lower bound on the layer's first index against available payload capacity
-   before allocating. Preserve exact ranking for values that can fit.
+4. **Resolved.** String encoding rejects layers whose preceding letters alone
+   exceed the vocabulary. The 100,000-letter regression checks this limit.
 
 5. **Deployment can publish unrelated local files and mixed versions.**
    [build_browser](../nmr/browser_build.py#L12) reuses the destination and
@@ -83,40 +75,17 @@ need measurement. No application, deployment or test suite was run.
    the boundary between accepted words and the unfinished token. Check
    `accepted` before and after restoring a link, including the article case.
 
-9. **The CLI can destroy its input vocabulary.**
-   [Main.run](../nmr/_main.py#L65) writes directly to the export path.
-   Using the same path for `--word-file` and `--export-words` with
-   `--word-count 10` replaces the original with ten normalized words and
-   discards comments and the rest of the list. Reject the same file,
-   including aliases, before opening it for writing. Publish completed
-   exports atomically so a write failure preserves any existing file.
+9. **Resolved.** CLI export rejects source aliases and replaces the target only
+   after writing a complete sibling file. Tests cover hard links and disk failure.
 
-10. **Configuration can change while its cached identity stays fixed.**
-    [Words](../nmr/words.py#L46) exposes mutable `inverse`, `ignore_case`
-    and `article_variants` alongside a cached fingerprint. After reading
-    `identifier`, changing the article flag changes output under the same ID.
-    Keep the vocabulary and its derived lookup state immutable together.
-    Separately, [Tune.notes](../nmr/types/tune.py#L35) is a mutable list in
-    a frozen model. Clearing it bypasses validation and makes `index()`
-    access a missing first note. Cover mutation through the public attributes.
+10. **Resolved.** Vocabulary policy and lookup tables are read-only. Validated
+    tune notes reject list edits. Tests cover identity and indexing after attempts.
 
-11. **Custom registry paths can be valid yet impossible to print.**
-    [Category](../nmr/category.py#L20) requires unique siblings only.
-    Two branches can each have an `item` leaf. Even with a fully qualified
-    input, [short_prefix](../nmr/nmr.py#L144) calls `lookup("item")`, which
-    raises before the full path can be retained. Reusing the same codec in
-    two branches also makes `decode` choose its first path by class identity.
-    Preserve the resolved slots through decoding and shorten only when
-    unambiguous. Test both branches and the existing `time` exception.
+11. **Resolved.** Decoding retains the selected slots. Ambiguous leaf names keep
+    their qualifiers. Both branches of a reused integer codec round-trip.
 
-12. **Recognition misclassifies syntactically distinct inputs.**
-    In [describe_input](../nmr/recognition.py#L20), every bare 12-digit
-    UPC matches the integer rule. Its hyphenated spelling matches ISBN.
-    No automatic rule selects UPC. A leading plus also commits `+42` to
-    phone even though the integer codec accepts it. The time pattern accepts
-    fractional seconds that the time codec rejects. Document ambiguous
-    cases, show how to force a type, and align time validation. This affects
-    description-mode callers. The current Name page requests truename mode.
+12. **Resolved.** Grouped UPCs are recognized, fractional times report the whole-second
+    rule, and the README documents forced types and precedence.
 
 ## Playback, timing and resource ownership
 
@@ -211,31 +180,16 @@ need measurement. No application, deployment or test suite was run.
     calculation for replay. Keep the full ordered enumeration for ranking.
     Compare captured stones, passes and superko on long 19×19 games.
 
-23. **Work limits come after expensive parsing.**
-    [Chess.str_to_index](../nmr/types/chess.py#L17) builds the PGN tree,
-    including variations, then materializes the main line before checking
-    4,096 plies. A short main line can hide substantial parsing work.
-    Skip variations when only the main line matters and enforce the ply
-    limit as moves arrive. Also reject negative indices at the start of
-    `Chess.index_to_str`. For `-1` the quotient stays negative, so decoding
-    walks an unrelated game until termination or the work limit.
+23. **Resolved.** PGN parsing skips variations with BoardBuilder and limits plies
+    during parsing. Negative chess indices fail immediately.
 
-24. **Repeated normalization and quadratic word ranking.**
-    [from_truename and is_truename](../nmr/words.py#L105) duplicate the
-    article conversion and normalize most bundled tokens twice. Share the
-    token conversion, keeping strict canonical spelling in `Nmr.decode`.
-    Ranking also copies and scans every preceding slice, while unranking
-    scans the used positions. Remove the slice copies first. For large
-    custom vocabularies, benchmark a count tree for rank and selection
-    against the existing short-name path before taking on added complexity.
+24. **Resolved.** Both word checks normalize each token once. Ranking uses binary
+    search over sorted used positions without copying prefixes. The exhaustive
+    small vocabulary test checks all lengths. Sorted insertion still costs
+    linear time per word. No more complex tree was introduced.
 
-25. **Cached enumeration tables are writable shared state.**
-    [string_counts](../nmr/types/string.py#L55) and
-    [tune_counts](../nmr/types/tune_count.py#L105) return cached mutable
-    lists or dictionaries. A caller modifying a coefficient changes later
-    conversions in the same process. Calling the tune helper with a different
-    limit also evicts the expensive production table. Protect shared results
-    and separate small exploratory calculations from the production cache.
+25. **Resolved.** Cached coefficients are tuples with read-only table mappings.
+    Only the production tune table is cached, independently of exploratory limits.
 
 26. **Two editors and obsolete audio paths obscure what actually runs.**
     [editor.mjs](../nmr/web/editor.mjs) is exercised by tests and shipped by

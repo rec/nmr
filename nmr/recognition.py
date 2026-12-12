@@ -9,6 +9,7 @@ from .category import Category, label
 from .nmr import Nmr
 from .types.chord import PITCH
 from .types.color import HEX_COLOR
+from .types.temporal import TIME
 
 
 class Recognition(BaseModel, frozen=True):
@@ -43,6 +44,15 @@ def describe_input(value: str, engine: Nmr) -> Recognition:
     kind = None
     if value.startswith("+") and any(i.isdecimal() for i in value):
         kind = "phone"
+    elif (
+        re.fullmatch(r"[0-9]+(?:[ -][0-9]+)+", value)
+        and sum(i.isdigit() for i in value) == 12
+    ):
+        kind = "upc"
+    elif re.fullmatch(
+        r"(?:[0-9]{4}-[0-9]{2}-[0-9]{2}[T ])?" + TIME + r"\.[0-9]+", value
+    ):
+        return Recognition(message="Use whole seconds, without a fractional part")
     else:
         for pattern, candidate in PATTERNS:
             if re.fullmatch(pattern, value):
@@ -68,10 +78,10 @@ PATTERNS: list[tuple[str, str]] = [
     (r"[+-]?[0-9]+\s*/\s*[+-]?[0-9]+", "frac"),
     (r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "date"),
     (
-        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]+)?)?",
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]" + TIME,
         "datetime",
     ),
-    (r"[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]+)?)?", "time"),
+    (TIME, "time"),
     (r"[+-]?[0-9]+(?:\.[0-9]+)?\s*,\s*[+-]?[0-9]+(?:\.[0-9]+)?", "latlong"),
     (
         r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",

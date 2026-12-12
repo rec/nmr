@@ -66,17 +66,25 @@ class Category(BaseModel, frozen=True):
         return node, slots
 
     def resolve(self, index: int, browse: bool = False) -> tuple[type[TypeNamer], int]:
+        codec, local, _ = self.resolve_path(index, browse)
+        return codec, local
+
+    def resolve_path(
+        self, index: int, browse: bool = False
+    ) -> tuple[type[TypeNamer], int, list[int]]:
         if index < 0:
             raise ValueError("Expected a nonnegative index")
         node: Category | type[TypeNamer] = self
+        slots = []
         while isinstance(node, Category):
             index, slot = divmod(index, RADIX)
             if slot >= len(node.children):
                 if not browse:
                     raise ValueError("Truename selects an unassigned category slot")
                 slot %= len(node.children)
+            slots.append(slot)
             node = node.children[slot]
-        return node, index
+        return node, index, slots
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 

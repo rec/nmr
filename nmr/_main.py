@@ -4,12 +4,14 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Annotated, Literal, TextIO
 
 import tyro
 from pydantic import BaseModel, Field
 
 from .nmr import Nmr
+from .words import FILE
 
 
 class Main(BaseModel, frozen=True):
@@ -64,7 +66,13 @@ class Main(BaseModel, frozen=True):
             )
             return 0
         if self.export_words is not None:
-            self.export_words.write_bytes(engine.export().encode())
+            target = self.export_words
+            if target.exists() and target.samefile(self.word_file or FILE):
+                raise ValueError("Cannot export over the input vocabulary")
+            with TemporaryDirectory(dir=target.parent) as directory:
+                complete = Path(directory) / "words.txt"
+                complete.write_bytes(engine.export().encode())
+                complete.replace(target)
             return 0
         if self.operation == "encode" and self.type_name is None:
             raise ValueError("Encoding requires --type")
