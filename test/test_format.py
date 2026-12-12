@@ -17,7 +17,7 @@ class Added(Int):
 
 
 def test_published_format_fixtures() -> None:
-    fixture = json.loads(Path(__file__).with_name("format.json").read_text())
+    fixture = json.loads(Path(__file__).with_name("format.json").read_bytes().decode())
     engine = Nmr()
     assert engine.identifier == fixture["vocabulary"]
     for case in fixture["cases"]:
@@ -30,7 +30,7 @@ def test_published_format_fixtures() -> None:
 
 
 def test_readme_uses_the_current_format_examples() -> None:
-    readme = Path(__file__).parents[1].joinpath("README.md").read_text()
+    readme = Path(__file__).parents[1].joinpath("README.md").read_bytes().decode()
     engine = Nmr()
     examples = [
         ("2000-02-29", "date", None),
@@ -51,7 +51,7 @@ def test_new_categories_preserve_every_established_fixture() -> None:
     expanded_pure = Category("pure", *pure.children, extra)
     expanded = Category("", expanded_pure, *ROOT.children[1:])
     engine = Nmr(root=expanded)
-    fixture = json.loads(Path(__file__).with_name("format.json").read_text())
+    fixture = json.loads(Path(__file__).with_name("format.json").read_bytes().decode())
     for case in fixture["cases"]:
         assert engine.decode(case["truename"]).value == case["value"]
         assert (

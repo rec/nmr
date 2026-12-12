@@ -1,11 +1,10 @@
 # nmr issue review
 
-Reviewed main at `2909b3a` on 2026-12-12. This is a static review of the Python
-code, browser, tests, build, deployment and documentation. The examples below
-are regression cases derived from the source. Timing and resource risks still
-need measurement. No application, deployment or test suite was run.
+The original review covered main at `2909b3a` on 2026-12-12. These entries
+record the fixes and regression checks. Timing tests use simulated clocks
+and worker replies. Deployment checks use local fixtures.
 
-## Fix first
+## Priority fixes
 
 1. **Resolved.** Name checks qualified prefixes against the selector before
    decoding. Unknown and conflicting prefixes return an error without an object.
@@ -20,16 +19,10 @@ need measurement. No application, deployment or test suite was run.
 4. **Resolved.** String encoding rejects layers whose preceding letters alone
    exceed the vocabulary. The 100,000-letter regression checks this limit.
 
-5. **Deployment can publish unrelated local files and mixed versions.**
-   [build_browser](../nmr/browser_build.py#L12) reuses the destination and
-   copies every top-level file in the web source directory. [Deploy.run](../script/deploy.py#L15)
-   uploads the entire existing `dist/web` tree. A diagnostic recording or
-   obsolete script left there goes public on the next deploy. Query-string
-   revisions still refer to the same filenames during a partial upload.
-   Build a fresh, explicit release set, verify its referenced assets, then
-   switch the served release together. Test with an unrelated sentinel file
-   and an interrupted upload. An HTTP success on the landing page alone
-   cannot establish that the worker and Python archive match.
+5. **Resolved.** Deployment builds in a fresh directory from explicit assets and
+   core modules. It checks references, verifies remote files and switches
+   the landing page last. Tests cover a stray file, a missing import and
+   an interrupted upload. No live release was made.
 
 ## Input, identity and data loss
 
@@ -101,16 +94,9 @@ need measurement. No application, deployment or test suite was run.
 25. **Resolved.** Cached coefficients are tuples with read-only table mappings.
     Only the production tune table is cached, independently of exploratory limits.
 
-26. **Two editors and obsolete audio paths obscure what actually runs.**
-    [editor.mjs](../nmr/web/editor.mjs) is exercised by tests and shipped by
-    the build, while the page imports [truename-editor.mjs](../nmr/web/truename-editor.mjs).
-    [The cache invalidation test](../test/test_browser_build.py#L80) even
-    changes the unused editor. Target the live editor and check external
-    consumers before retiring the legacy module. No page caller sets
-    `TunePlayer.setIntro`, calls its `tick`, or uses `ValueDisplay.highlight`.
-    [scaled_string](../nmr/types/bounded.py#L30) has no repository caller.
-    The companion `scaled_integer` appears only in a test. Avoid preserving
-    unused production paths solely to satisfy tests.
+26. **Resolved.** The live editor is now the sole shipped editor and the subject
+    of the cache and WebAssembly checks. Removed unused intro, tick,
+    highlight and scaled-decimal helpers and tests for retired paths.
 
 27. **Resolved.** Count input, clock time, promise resolution and epoch units have
     explicit names. PlaybackWait owns relative timers. full_truename now
@@ -131,56 +117,23 @@ need measurement. No application, deployment or test suite was run.
     `uv run --frozen --no-editable python -m scripts.refresh_format` and
     review the fixture diff.
 
-30. **The browsing promise is stronger than the implementation.**
-    The [README](../README.md#encode-decode-and-browse) says browsing returns
-    a supported object. [The Count test](../test/test_count.py#L22) shows
-    a valid name with no object because its tune exceeds the index limit.
-    Explain how to recognize this outcome and which name can still be shared.
-    [Help](../nmr/web/help.md#type) also promises that changing Type preserves
-    the index. In Name, the handler can replace the prefix while retaining
-    payload words, changing the root index. Limit that promise to Count or
-    specify the scope of the index.
+30. **Resolved.** README and Help distinguish source indices, object names,
+    browsing failures and the effect of Type in each mode.
 
-31. **Some documentation points at the wrong workflow.**
-    [doc/index.md](../doc/index.md) tells readers how to publish documentation
-    but gives no conversion example. [sample-config.toml](../doc/sample-config.toml)
-    has no CLI loader, and its empty vocabulary and zero count would fail
-    validation. Replace the sample with a working command or remove it.
-    The README still calls this the new 1.0 format while the package is
-    1.1.0. Distinguish format and distribution versions explicitly.
-    [new-issues.md](new-issues.md) still describes the old birthday example
-    and radio buttons as current defects. Both have since been corrected.
+31. **Resolved.** The docs start with a working birthday exchange. Removed the
+    unusable sample configuration and its generator test. Package version
+    and vocabulary compatibility are distinguished in the README.
 
-32. **The main guide buries common tasks.** Keep installation, one complete
-    exchange, type-specific input limits, privacy and recovery instructions
-    together. Move server ownership commands, exact sampling statistics,
-    tuple-ranking derivations and CI recipes out of the
-    [user journey](../README.md#browser-tool). Link the format reference
-    once. The useful distinction in [type identity](../doc/type-identity.md)
-    between representability, capacity and playback deserves more prominence.
-    In [tune documentation](../doc/tunes.md#what-divisions-by-two-and-three-mean),
-    qualify the claim that tying always works. Two allowed durations of
-    2¹²⁸ beats each sum to 2¹²⁹, exceeding the duration weight limit of 512.
+32. **Resolved.** The README links to a separate maintenance guide for deployment,
+    exact sampling figures, tuple ordering and CI. The tune guide explains
+    the weight limit on ties.
 
-33. **Distribution and platform checks miss user-visible failures.**
-    [The sdist list](../pyproject.toml) includes `scripts/` but omits
-    `script/deploy.py` and `doc/`, leaving README targets absent from the
-    source archive. The singular and plural directories are easy to confuse.
-    [CI](../.github/workflows/check.yml) runs only on Ubuntu and checks the
-    installed wheel with a single decode whose output is never asserted.
-    Verify a known result and the installed browser assets. In particular,
-    [browser_build.py](../nmr/browser_build.py#L18) reads and rewrites UTF-8
-    HTML and JavaScript with the system text encoding and native newlines.
-    Windows legacy code pages can reject bundled symbols or change bytes
-    covered by asset tests. Check a Windows build and a macOS checkout.
+33. **Resolved.** Deployment lives under scripts and the source archive includes
+    doc. Browser builds use UTF-8 bytes and preserve newlines. CI adds
+    macOS and Windows and checks a known installed decode and browser assets.
 
-34. **Two browser checks can miss real regressions.**
-    [The smoke test](../test/browser_smoke.cjs#L25) asserts index 86401
-    while Count is running. Pause before editing so slow machines cannot
-    advance it mid-assertion. The workflow step says it checks local-only
-    conversions, but the test collects page errors and never inspects
-    requests. Verify that changing a distinctive value sends no conversion
-    request after startup, separately from the documented URL reload.
+34. **Resolved.** The browser check pauses Count before editing, records requests
+    during conversion and waits for Clock history before navigating Back.
 
 ## Review boundaries
 

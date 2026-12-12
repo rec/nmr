@@ -104,29 +104,19 @@ const { loadPyodide } = require("pyodide");
   configure("{}");
   const recognize = runtime.globals.get("recognize");
   const previewTruename = runtime.globals.get("preview_truename");
-  const { Editor } = await import("../nmr/web/editor.mjs");
-  for (const value of ["asdf", "asdfasdf", "Hello!", "dfasdfasdf", "iPhone"]) {
-    const editor = new Editor();
-    let result;
-    for (const character of value) {
-      editor.replace(character);
-      result = JSON.parse(recognize(JSON.stringify({ value: editor.text })));
-    }
-    assert.equal(editor.text, value, "String typing must preserve case");
+  const { TruenameEditor } = await import("../dist/web/truename-editor.mjs");
+  const editor = new TruenameEditor(info.words, info.article_variants);
+  assert.ok(editor.load("date:or music"));
+  const birthday = JSON.parse(recognize(JSON.stringify({mode: "truename", value: editor.accepted})));
+  assert.equal(birthday.browsed.value, "2000-02-29");
+  for (const value of ["asdf", "asdfasdf", "Hello!", "dfasdfasdf", "iPhone", "Tom R"]) {
+    const result = JSON.parse(recognize(JSON.stringify({value})));
     assert.equal(result.kind, "string", `Typing ${value} must reach String recognition`);
     assert.ok(result.truename && result.full_truename, "Recognition must provide a full truename");
     assert.ok(!result.full_truename.includes(":"), "Full truenames must be plain words");
     assert.equal(JSON.parse(convert(JSON.stringify({ operation: "decode", value: result.truename }))).value, value);
   }
 
-  const person = new Editor();
-  for (const [character, kind] of [["T", "string"], ["o", "string"], ["m", "string"], [" ", "string"], ["R", "string"]]) {
-    person.replace(character);
-    const result = JSON.parse(recognize(JSON.stringify({value: person.text})));
-    assert.equal(result.kind, kind);
-    assert.ok(result.truename && (kind === "truename" ? result.browsed : result.full_truename), `Both results must exist for ${person.text}`);
-  }
-  assert.equal(person.text, "Tom R");
   for (const [value, kind] of [["42", "int"], ["+1", "phone"], ["8/5", "frac"], ["12:34", "time"], ["2000-02-29", "date"]]) {
     const result = JSON.parse(recognize(JSON.stringify({ value })));
     assert.equal(result.kind, kind);
@@ -155,8 +145,11 @@ const { loadPyodide } = require("pyodide");
   assert.equal(ode.browsed.value, "@1 @1 1@1 2@1 @1 -2@1 -1@1 -2@1");
   assert.equal(JSON.parse(previewTruename(JSON.stringify({ value: ode.truename }))).value,
     "@1 @1 1@1 2@1 @1 -2@1 -1@1 -2@1");
-  assert.deepEqual(JSON.parse(previewItem(JSON.stringify({operation: "encode", type_name: ode.browsed.type, value: ode.browsed.value}))),
-    JSON.parse(previewTruename(JSON.stringify({value: ode.truename}))));
+  const { score, ...phrase } = JSON.parse(previewTruename(JSON.stringify({value: ode.truename})));
+  assert.ok(score.measures.length);
+  assert.deepEqual(JSON.parse(previewItem(JSON.stringify({
+    operation: "encode", type_name: ode.browsed.type, value: ode.browsed.value,
+  }))), phrase);
   recognize.destroy();
   previewTruename.destroy();
   configure(JSON.stringify({ words: ["é", "red", "blue", "green", "gold", "white", "black"] }));

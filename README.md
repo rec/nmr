@@ -16,21 +16,23 @@ explicit operation for discovering objects from other word combinations.
 ## Install and try
 
 Requires Python 3.10 or newer and [uv](https://docs.astral.sh/uv/).
-This checkout contains the new 1.0 format; it has not been published to PyPI.
+The package version is 1.1.0. Matching names also requires the same format,
+vocabulary and date settings. Use the same checkout for both ends of an exchange.
 
 ```sh
 git clone git@github.com:rec/nmr.git
 cd nmr
-uv sync --frozen
-uv run --frozen nmr --operation encode --type date --value 2000-02-29
-uv run --frozen nmr --value 'date:or music'
+uv sync --frozen --no-editable
+uv run --frozen --no-editable nmr --operation encode --type date --value 2000-02-29
+uv run --frozen --no-editable nmr --value 'date:or music'
 ```
 
 To install the CLI outside the checkout, run `uv tool install .`.
 Use `nmr --help` for the complete options and `nmr --list-types` for type names.
-Frozen development commands use the checked-in package versions independently of
-machine-local resolution settings. Regenerate the lock deliberately when changing
-dependencies.
+For the browser, click the title until **Name** appears, choose **All types**,
+and paste `date:or music`. Share the **Object name** to preserve the date.
+Opening a link sends its query to the host. For private values, decode offline
+with the CLI. See [vocabulary recovery](#your-own-vocabulary) for older names.
 
 ## Encode, decode, and browse
 
@@ -91,10 +93,13 @@ short type labels. Internal tree paths still determine routing; shortening a
 prefix never changes its scope or the encoded number.
 
 Canonical decoding rejects unassigned type slots, invalid values, and
-noncanonical encodings. It never silently switches to browsing. Browsing may
-redirect those indices, returns a real supported object, and supplies its
-canonical truename. Exploratory inputs can discover different objects as the tree
-expands; save the canonical output instead.
+noncanonical encodings. It never silently switches to browsing. Browsing can redirect an index to a
+different object. Save the canonical output to recover that object later.
+
+A value must fit its type's rules and its name must fit the vocabulary.
+A valid word sequence can still exceed a codec's work limit. If Count shows
+a browsing error without an **Object name**, the source words preserve the
+index only. A playback or notation error alone leaves the object name usable.
 
 ## Supported details
 
@@ -354,20 +359,6 @@ Open `http://127.0.0.1:8765` locally, or host those files on an ordinary static
 HTTPS server for friends. Direct `file:` loading does not support the worker and
 asset loading used here. No conversion server or account is needed.
 
-To build and deploy to `https://ax.to/nmr`, run from the checkout:
-
-```sh
-uv run --frozen python script/deploy.py
-```
-
-This uses your SSH keys for `root@ax.to`, uploads changed files with rsync to
-`/home/ax/public_html/nmr/`, and sets the deployed directory and all its contents
-to owner `ax` and group `ax`. Files already on the server are not deleted.
-The deployment sets the asset base to `/nmr/` and includes `.htaccess`: Apache
-serves `/nmr` directly and redirects `/nmr/` to `/nmr`, preserving the query.
-Apache 2.4 must enable `mod_rewrite` and allow the `FileInfo`, `Indexes`, and
-`Options` override classes for this directory. Local builds retain relative assets.
-
 The page downloads pinned Pyodide 0.29.3 and its Pydantic packages. First load
 requires a connection and a WebAssembly-capable modern browser. The project,
 chess library, and semantic-version library are bundled from the same installation
@@ -400,12 +391,6 @@ the source uses UTC. Clock plays its first tune immediately. After each tune
 finishes, it waits the shared delay, then selects the tune for the next new
 whole second. The clock display continues updating during playback and the wait.
 All types follows numeric routing, so types occur at different frequencies.
-For example, the 64 UTC seconds immediately before zoot display all 19 types
-and include eight integers. The first 64 seconds starting at zoot display 18
-types, including nine integers and no SemVer values. A playback model starting
-a phrase at the first second of each interval, with the default delay and
-zero worker latency, selects 18 phrases in each interval. Those phrases
-correspond to nine object types before zoot and eleven starting at zoot.
 
 The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive
@@ -450,11 +435,9 @@ to decode offline.
 
 Settings are kept in memory for the current page session.
 
-Rebuild after source changes before testing the local site. Automated tests do
-not establish audible quality or live visual synchronization. The browser smoke
-check is separate: run test/browser_smoke.cjs against freshly built assets where
-Playwright is available. The deployment helper script/deploy.py builds and
-publishes to https://ax.to/nmr; a local rebuild does not deploy the hosted site.
+Use **Skip current tune** in Settings to end a long phrase. If you unmute
+during a silent preview, sound starts with the next phrase. A local rebuild
+leaves the hosted site unchanged.
 
 ## Python library
 
@@ -482,57 +465,5 @@ otherwise delegates to the standard rational conversion; finite overflow raises
 `ZeroDivisionError` for zero denominators. Neither method changes the pair.
 `Int` lives in `nmr.types.integer`.
 
-Integer tuples are ranked directly by total sum. For `n` nonnegative integers
-with total `S`, preceding sum layers contain `comb(S + n - 1, n)` tuples; the
-remaining offset is the rank of the tail tuple. For example, `(2, 1, 3)` has
-rank 69. Inversion uses integer binomial comparisons and binary search. One-part
-tuples are unchanged, and two-part tuples retain the Cantor pairing order.
-Semantic versions pack major, minor, patch, prerelease, and build indices as five
-components without nested pairing. This balances by sum, not by component bit
-length; it does not guarantee a shorter truename for every object.
-
-## Format and development
-
-The four root slots are `pure`, `real`, `data`, and `play`. Every category has
-radix four. Slots 0–2 may hold leaves or categories; slot 3 can only be empty or a
-category. This rule applies at every depth, including the root. The unnamed root
-cannot be nested. Published allocations never move, and leaves never turn into
-categories.
-
-The exact allocations are in `nmr/registry.py`, using positional constructors
-such as `Category("game", Chess, Go)`. Children are stored in an immutable tuple
-of categories or codec classes. Tuple positions define the slots; unused slots
-follow the last child. Categories require one to four children, with no `None`
-entries or empty placeholder categories. Prefixes are ordinary paths
-through that tree. At each edge, `parent_index = slot + 4 * child_index`.
-A fuller prefix removes more of those routing components from the word payload.
-`test/format.json` freezes shared Python and WebAssembly examples.
-
-```sh
-uv sync --frozen
-uv run --frozen pytest
-uv run --frozen ruff check --select B,E,F,I nmr test scripts
-uv run --frozen ruff format --check nmr test scripts
-uv run --frozen ty check nmr
-uv run --frozen coverage run -m pytest
-uv run --frozen coverage combine
-uv run --frozen coverage report
-uv build
-```
-
-Pytest runs with four workers by default. Pass `-n 0` for a serial run.
-
-For WebAssembly checks, install `pyodide@0.29.3` in a temporary npm directory,
-make it available through `NODE_PATH`, build `dist/web`, and run
-`node test/runtime_smoke.cjs`. Browser interaction checks also need Playwright and
-Chrome, or `NMR_BROWSER_CHANNEL=chromium` with Playwright's Chromium installed.
-The workflow in `.github/workflows/check.yml` runs WebAssembly checks automatically
-and offers browser interactions as a manual workflow-dispatch job.
-
-For native audio regression checks, run `node test/tune-audio.cjs` with Chrome
-installed on macOS, or supply its executable path as the first argument.
-This renders 48 kHz WAV files in a temporary directory and checks Evolve levels
-and held-note variation, including switching Evolve during playback.
-
-See [the implementation plan](plan/nmr.md) for the contract, design rationale,
-and resolved first-release decisions.
+See the [format and maintenance guide](doc/maintenance.md) for registry
+allocations, verification and deployment.

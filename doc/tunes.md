@@ -61,7 +61,9 @@ only factors two and three.
 Examples include `1`, `1/2`, `1/3`, `1/6`, `1/8`, `1/12`, `2/3`, `3/2`, and
 `7/4`. This covers arbitrary binary subdivisions, triplets, and binary
 subdivisions of triplets, but excludes nested triplets such as `1/9` and `1/18`.
-Adding or tying allowed durations always produces another allowed duration.
+Adding durations preserves the denominator rule. A tie must also fit the
+duration weight limit of 512. Two notes of 2¹²⁸ beats each fit separately,
+but their combined duration of 2¹²⁹ beats exceeds the limit.
 A five-beat note is allowed; one fifth of a beat is not. A quarter note split
 into three equal parts is allowed.
 
