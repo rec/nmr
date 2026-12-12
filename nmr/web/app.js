@@ -4,7 +4,7 @@ import { configured, request } from "./runtime.js";
 import { TruenameEditor } from "./truename-editor.mjs";
 import { TunePlayer } from "./tune.js";
 import { presentation } from "./presentation.mjs";
-import { CountRunner } from "./count-runner.mjs";
+import { CountRunner, PlaybackWait } from "./count-runner.mjs";
 import { clockReading } from "./clock-time.mjs";
 import { ValueDisplay } from "./value-display.mjs";
 import { drawScore, highlightScore } from "./music-notation.mjs";
@@ -14,11 +14,11 @@ const heading = workspace.querySelector("h1");
 const modeToggle = document.querySelector("#mode-toggle");
 const modes = ["clock", "count", "name"];
 const type = document.querySelector("#type");
-const field = document.querySelector("#count-value");
+const countInput = document.querySelector("#count-value");
 const nameField = document.querySelector("#name-editor");
 const typed = document.querySelector("#typed");
 const guessed = document.querySelector("#guessed");
-const time = document.querySelector("#clock-time");
+const clockTimeElement = document.querySelector("#clock-time");
 const clockDate = document.querySelector("#clock-date");
 const clockHours = document.querySelector("#clock-hours");
 const clockReadingButton = document.querySelector("#clock-reading");
@@ -43,8 +43,8 @@ const message = document.querySelector("#message");
 let muted = true;
 let paused = false;
 let clockSnapshot = null;
-let clockResumeAt = null;
-let clockNextSecond = null;
+let resumeAtMs = null;
+let nextPhraseEpochSecond = null;
 let playbackDelay = Number(delay.value) * 1000;
 let mode = "clock";
 let editor;
@@ -53,7 +53,13 @@ let version = 0;
 let current = null;
 let loading = Promise.resolve(null);
 let playback = null;
-let ended = null;
+let silentWait = null;
+let queuedName = null;
+let clockBusy = false;
+let latestReading = null;
+let selection = 0;
+let pendingPush = false;
+let resolvePlayback = null;
 let playingBpm = presentation.bpm;
 let tuneActive = false;
 let playbackUnavailable = false;
@@ -62,8 +68,8 @@ let player;
 try {
   player = new TunePlayer(() => {
     highlightScore(score, null, playingBpm);
-    const resolve = ended;
-    ended = null;
+    const resolve = resolvePlayback;
+    resolvePlayback = null;
     resolve?.();
     finishPlayback();
   }, (seconds) => highlightScore(score, seconds, playingBpm));
@@ -75,19 +81,19 @@ const display = new ValueDisplay(document.querySelector("#value-display"), (acti
   const revision = version;
   const object = current.browsed;
   const pending = mode === "count"
-    ? request("count_action", { value: field.value, type_name: type.value, ...action })
+    ? request("count_action", { value: countInput.value, type_name: type.value, ...action })
     : request("value_action", { type_name: object.type, value: object.value, scope: type.value, ...action });
   pending.then((result) => {
     if (revision !== version) return;
-    if (mode === "count") field.value = result.index;
+    if (mode === "count") countInput.value = result.index;
     else editor.load(result.truename);
     refresh();
-  }).catch(report);
+  }).catch((error) => { if (revision === version) report(error); });
 });
 new ResizeObserver(fitValueText).observe(display.container);
 const runner = new CountRunner(playCurrent, () => {
   if (mode !== "count") return;
-  field.value = String(BigInt(field.value) + BigInt(increment.value));
+  countInput.value = String(BigInt(countInput.value) + BigInt(increment.value));
   refresh();
 }, report, () => playbackDelay);
 player?.setVolume(0, 0);
@@ -103,9 +109,9 @@ function clearPlayback() { playingName.textContent = ""; score.replaceChildren()
 function updatePlaybackStatus() {
   const status = !playingName.textContent ? "" : playbackUnavailable ? "Audio unavailable"
     : !tuneActive ? "Last played"
-    : (paused || clockResumeAt !== null) && mode !== "name" ? "Paused"
+    : (paused || resumeAtMs !== null) && mode !== "name" ? "Paused"
     : muted ? "Playing (muted)"
-    : !player.playing || player.context.state !== "running" ? "Preview (silent)"
+    : !player?.playing || player.context.state !== "running" ? "Preview (silent)"
     : "Playing";
   if (playbackStatus.textContent !== status) playbackStatus.textContent = status;
 }
@@ -136,20 +142,39 @@ function settings() {
 function writeURL(push = false) {
   if (mode === "name" && rejectedName !== null) return;
   const url = new URL(window.location.href);
-  url.search = new URLSearchParams({ mode, type: type.value, index: field.value || "0", inc: increment.value || "1" });
+  url.search = new URLSearchParams({ mode, type: type.value, index: countInput.value || "0", inc: increment.value || "1" });
   if (mode === "name") {
     url.searchParams.set("value", editor.prefix + editor.typed);
     if (editor.current) url.searchParams.set("partial", "1");
   }
-  window.history[push ? "pushState" : "replaceState"](null, "", url);
+  if (url.href === window.location.href) return;
+  try {
+    window.history[push ? "pushState" : "replaceState"](null, "", url);
+  } catch (error) {
+    console.error("Could not save this view in browser history", error);
+  }
 }
 function refresh(push = false, reading = null) {
   if (!ready) return;
-  if (mode === "clock" && clockResumeAt !== null) return;
+  if (!reading) {
+    selection++;
+    latestReading = null;
+    queuedName = null;
+  }
+  if (mode === "clock" && resumeAtMs !== null) return;
+  if (mode === "clock") {
+    pendingPush ||= push;
+    reading ||= paused && clockSnapshot || clockReading(new Date(), timeOnly.checked, displayUTC.checked);
+    if (clockBusy) {
+      latestReading = reading;
+      return;
+    }
+    clockBusy = true;
+  } else writeURL(push);
+  const generation = selection;
   const pausedAtRequest = paused;
   const revision = ++version;
   current = null;
-  writeURL(push);
   let payload;
   let action;
   if (mode === "name") {
@@ -166,17 +191,16 @@ function refresh(push = false, reading = null) {
     if (!payload.value) { clearObject(); message.textContent = ""; loading = Promise.resolve(null); return; }
     action = "recognize";
   } else {
-    if (!/^[0-9]+$/.test(field.value)) { clearObject(); message.textContent = ""; loading = Promise.resolve(null); return; }
-    payload = { value: field.value, type_name: type.value, ...settings() };
+    if (mode === "count" && !/^[0-9]+$/.test(countInput.value)) { clearObject(); message.textContent = ""; loading = Promise.resolve(null); return; }
+    payload = { value: countInput.value, type_name: type.value, ...settings() };
     if (mode === "clock") {
-      reading ||= paused && clockSnapshot || clockReading(new Date(), timeOnly.checked, displayUTC.checked);
       payload.source_type = reading.type;
       payload.source_value = reading.value;
     }
     action = "count";
   }
   loading = request(action, payload).then((result) => {
-    if (revision !== version) return null;
+    if (revision !== version || generation !== selection) return null;
     if (mode === "clock" && paused && !pausedAtRequest) return null;
     const name = result.full_truename || result.truename;
     if (!name) {
@@ -189,49 +213,63 @@ function refresh(push = false, reading = null) {
     sourceName.textContent = name === canonical ? "" : name;
     if (mode === "clock") {
       clockSnapshot = reading;
-      field.value = result.index;
+      countInput.value = result.index;
       clockCount.textContent = result.index;
       clockDate.textContent = reading.displayDate;
       clockHours.textContent = reading.displayTime;
-      time.dateTime = reading.value;
+      clockTimeElement.dateTime = reading.value;
     }
     display.show(result.display);
     objectName.textContent = canonical ? `Object name · ${canonical}` : "";
     fitValueText();
     if (mode === "clock") {
       for (const button of display.container.querySelectorAll("button")) button.disabled = true;
-      writeURL();
+      writeURL(pendingPush);
+      pendingPush = false;
     }
     if (mode === "name") playCurrent().catch(report);
     message.textContent = result.browse_error || "";
     return current;
   }).catch((error) => {
-    if (revision === version) {
+    if (revision === version && generation === selection) {
       clearObject();
       report(error);
     }
     return null;
   });
+  if (reading) loading.then(() => {
+    clockBusy = false;
+    if (mode !== "clock") return;
+    if (generation === selection && !paused && !playback &&
+        (nextPhraseEpochSecond === null || reading.second >= nextPhraseEpochSecond)) {
+      playCurrent().catch(report);
+    }
+    const next = latestReading;
+    latestReading = null;
+    if (next) refresh(false, next);
+  });
 }
 function playCurrent() {
   if (paused && mode !== "name") return Promise.resolve();
-  if (mode === "clock" && clockResumeAt !== null) return Promise.resolve();
-  const revision = version;
-  if (!player) return Promise.reject(new Error("Audio is unavailable."));
-  const unlocked = muted ? Promise.resolve() : player.unlock();
-  if (playback) return playback.then(() => revision === version ? playCurrent() : undefined);
+  if (mode === "clock" && resumeAtMs !== null) return Promise.resolve();
+  const revision = selection;
+  if (playback) {
+    if (mode === "name") queuedName = revision;
+    return playback;
+  }
+  if (!muted && player?.context.state !== "running") player?.unlock().catch(report);
   const value = loading;
   const render = settings();
   // Own both preparation and audio completion so concurrent requests cannot overlap.
-  playback = Promise.all([value, unlocked]).then(([item]) => {
-    if (!item || revision !== version) return null;
+  playback = value.then((item) => {
+    if (!item || revision !== selection) return null;
     return request("preview_truename", { value: item.truename, absolute: !type.value, ...render })
       .then((music) => ({ item, music }));
   }).then((result) => {
-    if (!result || revision !== version) return;
+    if (!result || revision !== selection) return;
     const { item, music } = result;
     // TunePlayer.play stops its previous voices before starting the new tune.
-    if (!music.playback_error && (player.context.state === "running" || paused && mode !== "name")) player.play(music.playback);
+    if (!music.playback_error && player?.context.state === "running") player.play(music.playback);
     playingBpm = render.bpm;
     playingName.textContent = item.truename;
     score.replaceChildren();
@@ -246,35 +284,39 @@ function playCurrent() {
     tuneActive = true;
     updatePlaybackStatus();
     // Browsers suspend audio before the first gesture; muted Count still advances.
-    if (player.context.state !== "running" && !(paused && mode !== "name")) {
+    if (!player?.playing) {
       const duration = Math.max(0, ...music.playback.map((i) => i.onset + i.duration));
       return new Promise((resolve) => {
-        const deadline = performance.now() + (duration + 0.05) * 1000;
-        const finish = () => {
-          const remaining = deadline - performance.now();
-          if (remaining > 0) {
-            // Browser timers overflow above a signed 32-bit millisecond delay.
-            setTimeout(finish, Math.min(remaining, 2147483647));
-            return;
-          }
+        silentWait = new PlaybackWait(() => {
+          silentWait = null;
           finishPlayback();
           resolve();
-        };
-        finish();
+        }, (duration + 0.05) * 1000);
+        if (!paused || mode === "name") silentWait.resume();
       });
     }
-    if (!player.playing) { finishPlayback(); return; }
-    return new Promise((resolve) => { ended = resolve; });
+    return new Promise((resolve) => { resolvePlayback = resolve; });
+  }).catch((error) => {
+    if (revision === selection) report(error);
   }).finally(() => {
     playback = null;
-    if (mode === "clock") clockNextSecond = Math.floor((Date.now() + playbackDelay) / 1000) + 1;
+    if (mode === "clock") nextPhraseEpochSecond = Math.floor((Date.now() + playbackDelay) / 1000) + 1;
+    if (mode === "name" && queuedName === selection) {
+      queuedName = null;
+      playCurrent().catch(report);
+    }
   });
   return playback;
 }
 function activate(push = false) {
-  clockNextSecond = null;
-  if (mode !== "clock" && clockResumeAt !== null) {
-    clockResumeAt = null;
+  if (mode !== "clock") {
+    nextPhraseEpochSecond = null;
+    pendingPush = false;
+  }
+  if (paused && mode !== "name") silentWait?.pause();
+  else silentWait?.resume();
+  if (mode !== "clock" && resumeAtMs !== null) {
+    resumeAtMs = null;
     player?.unlock().catch(report);
   }
   runner.stop();
@@ -282,7 +324,7 @@ function activate(push = false) {
   modeToggle.textContent = mode[0].toUpperCase() + mode.slice(1);
   modeToggle.title = `Switch to ${modes[(modes.indexOf(mode) + 1) % modes.length]}`;
   nameField.hidden = mode !== "name";
-  field.hidden = mode !== "count";
+  countInput.hidden = mode !== "count";
   clockReadingButton.hidden = mode !== "clock";
   sourceName.hidden = mode === "name";
   pause.hidden = mode === "name";
@@ -290,14 +332,13 @@ function activate(push = false) {
   if (player && paused) (mode === "name" ? player.unlock() : player.context.suspend()).then(updatePlaybackStatus).catch(report);
   refresh(push);
   if (mode === "count" && ready && !paused && increment.value && increment.validity.valid) runner.start();
-  if (mode === "clock" && ready && !paused && !playback) playCurrent().catch(report);
 }
 function readURL() {
   const query = new URL(window.location.href).searchParams;
   mode = modes.includes(query.get("mode")) ? query.get("mode") : "clock";
   type.value = query.get("type") || "";
   const index = query.get("index") || "0";
-  field.value = /^[0-9]+$/.test(index) ? index : "0";
+  countInput.value = /^[0-9]+$/.test(index) ? index : "0";
   const inc = query.get("inc") || "1";
   increment.value = /^[0-9]+$/.test(inc) && BigInt(inc) > 0n ? inc : "1";
   increment.setCustomValidity("");
@@ -314,9 +355,9 @@ modeToggle.addEventListener("click", () => {
   activate(true);
 });
 clockReadingButton.addEventListener("click", () => {
-  time.hidden = !time.hidden;
-  clockCount.hidden = !time.hidden;
-  clockReadingButton.setAttribute("aria-label", time.hidden ? "Show date and time" : "Show count");
+  clockTimeElement.hidden = !clockTimeElement.hidden;
+  clockCount.hidden = !clockTimeElement.hidden;
+  clockReadingButton.setAttribute("aria-label", clockTimeElement.hidden ? "Show date and time" : "Show count");
 });
 type.addEventListener("change", () => {
   if (mode === "name") {
@@ -329,8 +370,15 @@ sound.addEventListener("click", () => {
   muted = !muted;
   sound.setAttribute("aria-pressed", String(muted));
   player.setVolume(muted ? 0 : 1, 0.02);
-  if (!muted && !(paused && mode !== "name") && clockResumeAt === null) player.unlock().then(updatePlaybackStatus).catch(report);
+  if (!muted && !(paused && mode !== "name") && resumeAtMs === null) player.unlock().then(updatePlaybackStatus).catch(report);
   updatePlaybackStatus();
+});
+document.querySelector("#skip-phrase").addEventListener("click", () => {
+  silentWait?.finish();
+  if (player?.playing) player.stop();
+});
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) player?.dispose();
 });
 pause.addEventListener("click", () => {
   paused = !paused;
@@ -338,18 +386,24 @@ pause.addEventListener("click", () => {
   pause.setAttribute("aria-label", paused ? "Play" : "Pause");
   pause.title = paused ? "Play" : "Pause";
   if (paused) {
-    clockResumeAt = null;
+    silentWait?.pause();
+    if (mode === "clock") {
+      selection++;
+      latestReading = null;
+    }
+    resumeAtMs = null;
     runner.pause();
     player?.context.suspend().catch(report);
   } else {
     if (mode === "clock") {
       version++;
       const now = Date.now();
-      clockResumeAt = now + 1000 - now % 1000;
+      resumeAtMs = now + 1000 - now % 1000;
     } else if (mode === "count") {
+      silentWait?.resume();
       player?.unlock().then(updatePlaybackStatus).catch(report);
       if (runner.running) runner.resume();
-      else if (increment.value && increment.validity.valid && /^[0-9]+$/.test(field.value)) runner.start();
+      else if (increment.value && increment.validity.valid && /^[0-9]+$/.test(countInput.value)) runner.start();
     }
   }
   updatePlaybackStatus();
@@ -357,7 +411,7 @@ pause.addEventListener("click", () => {
 retain.addEventListener("change", () => { if (!retain.checked && !player?.playing) clearPlayback(); });
 evolve.addEventListener("change", () => player?.setEvolution(evolve.checked));
 color.addEventListener("input", () => score.style.setProperty("--playing-note-color", color.value));
-for (const input of [field, increment]) {
+for (const input of [countInput, increment]) {
   let accepted = input.value;
   input.addEventListener("beforeinput", (event) => { accepted = input.value; if (event.data && /[^0-9]/.test(event.data)) event.preventDefault(); });
   input.addEventListener("input", () => {
@@ -366,7 +420,7 @@ for (const input of [field, increment]) {
     increment.setCustomValidity(!increment.value || BigInt(increment.value) === 0n ? "Increment must be positive." : "");
     if (mode === "count") runner.stop();
     refresh();
-    if (mode === "count" && !paused && increment.value && increment.validity.valid && /^[0-9]+$/.test(field.value)) runner.start();
+    if (mode === "count" && !paused && increment.value && increment.validity.valid && /^[0-9]+$/.test(countInput.value)) runner.start();
   });
 }
 function nameKey(key) {
@@ -409,20 +463,17 @@ for (const input of [scoreTop, scoreBottom, timeOnly, displayUTC]) input.addEven
 for (const input of [document.querySelector("#tune-root"), document.querySelector("#tune-position")]) input.addEventListener("change", () => refresh());
 window.addEventListener("popstate", readURL);
 function tick() {
+  setTimeout(tick, 1000 - Date.now() % 1000);
   if (mode === "clock" && ready && !paused) {
-    const resuming = clockResumeAt !== null && Date.now() >= clockResumeAt;
+    const resuming = resumeAtMs !== null && Date.now() >= resumeAtMs;
     if (resuming) {
-      clockResumeAt = null;
+      resumeAtMs = null;
+      silentWait?.resume();
       player?.unlock().then(updatePlaybackStatus).catch(report);
     }
     const reading = clockReading(new Date(), timeOnly.checked, displayUTC.checked);
     refresh(false, reading);
-    if (!playback && (resuming || clockNextSecond !== null && reading.second >= clockNextSecond)) {
-      clockNextSecond = null;
-      playCurrent().catch(report);
-    }
   }
-  setTimeout(tick, 1000 - Date.now() % 1000);
 }
 readURL();
 configured.then((info) => {

@@ -10,25 +10,12 @@ need measurement. No application, deployment or test suite was run.
 1. **Resolved.** Name checks qualified prefixes against the selector before
    decoding. Unknown and conflicting prefixes return an error without an object.
 
-2. **A slow Clock worker can fall permanently behind.**
-   [tick and refresh](../nmr/web/app.js#L143) submit a conversion every second
-   and invalidate every older response. With a steady 1.2-second service time,
-   even the first response is obsolete when it arrives. The display can freeze,
-   playback preparation can starve, and the worker queue and [pending
-   map](../nmr/web/runtime.js#L3) grow. Keep one conversion in flight and one
-   replaceable latest reading. Let completed work advance the display while
-   still rejecting results from a different mode, type or pause generation.
-   Test several slow ticks, then a type change and recovery.
+2. **Resolved.** Clock allows one conversion and one replaceable reading. Slow
+   responses advance the display unless the selection or pause state changed.
+   The simulated Clock test holds six ticks and then changes type.
 
-3. **One long tune can block every later selection.**
-   [playCurrent](../nmr/web/app.js#L205) makes each new request wait on the
-   current playback promise. Entering a different name, switching modes and
-   muting all leave that promise alive. A valid `@86400` at 180 BPM occupies
-   it for eight hours, even in the silent timer path. Each additional edit
-   that reaches playback attaches another waiting callback. Keep the intended
-   finish-on-mode-change behavior, but provide an explicit way to end the
-   current phrase, cancel its timer or voices, and retain only the latest
-   waiting selection. Check that a late completion cannot end its successor.
+3. **Resolved.** Settings can skip the current tune. Silent timers and voices can
+   both be stopped, and only the latest waiting Name selection is retained.
 
 4. **Resolved.** String encoding rejects layers whose preceding letters alone
    exceed the vocabulary. The 100,000-letter regression checks this limit.
@@ -69,66 +56,27 @@ need measurement. No application, deployment or test suite was run.
 
 ## Playback, timing and resource ownership
 
-13. **Silent playback keeps running through Pause.**
-    [playCurrent](../nmr/web/app.js#L235) uses a fixed wall-time deadline
-    before the audio context is unlocked. Pause suspends the context but
-    leaves that timer running. The status can change to Last played during
-    the pause, and Count's delay may also expire. Unmuting during that silent
-    phrase cannot create the missing voices. Track remaining playback time
-    across suspension and distinguish silent preview from audible playback.
-    Test pause longer than the phrase, both before and after audio unlock.
+13. **Resolved.** Silent phrases and Count delays pause with time remaining and
+    ignore callbacks from canceled timers. Help explains silent previews.
 
-14. **Audio failure can stop a numeric counter.**
-    If construction of [TunePlayer](../nmr/web/app.js#L61) fails,
-    `playCurrent` rejects before reaching the silent timing path.
-    [CountRunner.step](../nmr/web/count-runner.mjs#L39) stops on rejection.
-    Clock's first rejection also bypasses the finalizer that schedules its
-    next phrase. A rejected preview for an out-of-range tune likewise stops
-    Count, while a returned `playback_error` allows it to continue. Give
-    unavailable audio and unplayable items a consistent progression policy.
-    Exercise missing audio, a failed preview, and a subsequent valid item.
+14. **Resolved.** Missing audio uses silent timing. Preview failures report errors
+    and progression continues. Tests cover a rejected preview followed by
+    a playable number.
 
-15. **A late failure can stop a restarted Count.**
-    [CountRunner.stop](../nmr/web/count-runner.mjs#L24) leaves `playing`
-    in place. Start Count, hold the preview, switch type and reject the old
-    preview. The old rejection handler calls `stop()` on the new run.
-    [Object actions](../nmr/web/app.js#L71) also guard successes by revision
-    but report stale errors unconditionally. Check generation on both paths
-    and ensure the new run gets its next step.
+15. **Resolved.** Runner generations suppress errors from stopped runs. Object
+    actions check revisions on rejection as well as success.
 
-16. **Delay semantics diverge across modes.**
-    [Settings](../nmr/web/index.html#L52) accepts any nonnegative delay.
-    Count passes milliseconds straight to a single browser timer. A delay
-    of 2,147,484 seconds exceeds its signed 32-bit range, despite the existing
-    chunking for long silent tunes. Clock uses an absolute deadline, but
-    changing Type during the gap clears it and starts immediately in
-    [activate](../nmr/web/app.js#L261). Share the deadline handling and
-    decide whether changing Type should interrupt a pending wait.
+16. **Resolved.** PlaybackWait chunks delays at the browser timer limit. Clock
+    keeps its next whole-second deadline across type changes.
 
-17. **A worker that never answers leaves promises pending indefinitely.**
-    [runtime.js](../nmr/web/runtime.js#L7) registers each request before
-    posting. A synchronous cloning failure rejects the promise but leaves
-    its map entry. A stalled [startup fetch](../nmr/web/worker.js#L4) or
-    missing reply has no completion path. Worker errors do clear the map.
-    Remove failed posts immediately and give stalled startup a visible,
-    recoverable failure state. Bound queued work independently of timeouts.
+17. **Resolved.** Worker requests release failed posts, cap outstanding work at
+    32 and terminate on a two-minute stall with reload instructions.
 
-18. **Audio cleanup depends on the page living exactly as long as one player.**
-    [masterOutputs](../nmr/web/tune.js#L2) strongly retains every context
-    and gain. Registration precedes the remaining constructor work. Continuous
-    modulation sources and a state listener have no disposal path. This is
-    bounded for today's single successful instance, but failed construction
-    or repeated construction in one page can retain graphs. Register only
-    after successful setup and close owned resources on failure or disposal.
-    Also check `stop()` followed by delayed voice callbacks. Each stopped
-    voice can signal completion again when the shared set is empty.
+18. **Resolved.** Graph setup registers only a completed player. Failure and page
+    disposal close the context. Late voice events cannot finish another tune.
 
-19. **Clock writes browser history twice per successful tick.**
-    [refresh](../nmr/web/app.js#L143) first saves the previous index and
-    then the new one. Key repeats also write on every refresh. A synchronous
-    history exception in `tick` occurs before the next timer is scheduled.
-    Save only committed, changed state and keep scheduling independent of
-    history availability. Test with a history writer that rejects a write.
+19. **Resolved.** Clock saves a changed URL after conversion. Tick scheduling
+    precedes history access. Simulated blocked history no longer stops ticks.
 
 ## Computation, duplication and naming
 
@@ -164,18 +112,9 @@ need measurement. No application, deployment or test suite was run.
     The companion `scaled_integer` appears only in a test. Avoid preserving
     unused production paths solely to satisfy tests.
 
-27. **Several names conceal different units or scopes.**
-    In [app.js](../nmr/web/app.js#L16), `field` is the count input,
-    `time` is a DOM element, `ended` is a promise resolver, and
-    `clockNextSecond` uses epoch seconds while `clockResumeAt` uses epoch
-    milliseconds. Prefer `countInput`, `clockTimeElement`, `resolvePlayback`,
-    `nextPhraseEpochSecond` and `resumeAtMs`. The 417-line file mixes URL
-    restoration, conversion, transport and rendering. Isolate scheduling
-    decisions first, where stale responses and timer ownership intersect.
-    In [bridge.py](../nmr/web/bridge.py#L219), `full_truename` sometimes
-    contains a scoped name. Reserve “full” for the root scope. In the
-    registry, `real:time:time` is confusing but already public. Retain the
-    allocation and distinguish category paths from leaf labels in diagnostics.
+27. **Resolved.** Count input, clock time, promise resolution and epoch units have
+    explicit names. PlaybackWait owns relative timers. full_truename now
+    always denotes root words, while time and real:time retain their scopes.
 
 28. **Resolved.** Scores use the chord codec's spelling table. Tests cover Unicode
     sharps and flats across B3 and C4. uFor matches configured spellings

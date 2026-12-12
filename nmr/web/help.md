@@ -15,7 +15,9 @@ truename. The browser opens the resulting words in Name mode.
 ## Type
 
 Use the menu at the top left to choose **All types** for full names, or a specific Type for short names and objects
-of that type. Changing Type preserves the numeric index. Finite types wrap.
+of that type. Changing Type in Count preserves its number. In Name it changes
+the prefix, so the same words can identify a different object. For a pasted
+name, select All types or the matching type. Finite types wrap.
 
 ## Count and Clock
 
@@ -38,7 +40,9 @@ The speaker button toggles mute and starts muted. Muting leaves progression
 running. The music area labels its score and name as playing, muted, paused,
 or last played. The Object name below the value is the canonical name to share.
 A wrapped object's canonical name can differ from the name used for music.
-Changing mode or Type lets the current tune finish. Keep last played music in Settings controls
+Changing mode or Type lets the current tune finish. Choose **Skip current tune**
+in Settings to end a long phrase, including a silent preview. Unmuting during
+a silent preview enables sound for the next tune. Keep last played music controls
 whether the last name and score remain visible after playback.
 
 Settings also contains volume, root, position, time signature, and highlight color.

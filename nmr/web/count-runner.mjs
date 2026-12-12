@@ -1,3 +1,42 @@
+/* Use a monotonic clock for relative waits, including very long muted tunes. */
+export class PlaybackWait {
+  constructor(done, duration, schedule = setTimeout, cancel = clearTimeout) {
+    this.done = done;
+    this.remaining = duration;
+    this.schedule = schedule;
+    this.cancelTimer = cancel;
+    this.timer = null;
+    this.generation = 0;
+  }
+  resume() {
+    if (this.timer !== null || !this.done) return;
+    const generation = ++this.generation;
+    this.deadline = performance.now() + this.remaining;
+    const chunk = Math.min(this.remaining, 2147483647);
+    const finish = () => {
+      if (generation !== this.generation) return;
+      this.timer = null;
+      this.remaining = Math.min(this.remaining - chunk, this.deadline - performance.now());
+      if (this.remaining > 0) this.resume();
+      else this.finish();
+    };
+    this.timer = this.schedule(finish, chunk);
+  }
+  pause() {
+    if (this.timer === null) return;
+    this.generation++;
+    this.cancelTimer(this.timer);
+    this.timer = null;
+    this.remaining = Math.max(0, this.deadline - performance.now());
+  }
+  finish() {
+    this.pause();
+    const done = this.done;
+    this.done = null;
+    done?.();
+  }
+}
+
 /* Mode changes stop the runner; transport pause retains its next iteration. */
 export class CountRunner {
   constructor(play, advance, onError, delay = () => 2000, schedule = (callback, delay) => setTimeout(callback, delay), cancel = (timer) => clearTimeout(timer)) {
@@ -12,7 +51,7 @@ export class CountRunner {
     this.timer = null;
     this.advanceNext = true;
     this.paused = false;
-    this.pending = null;
+    this.generation = 0;
   }
   start() {
     if (this.running) return;
@@ -25,38 +64,36 @@ export class CountRunner {
   }
   stop() {
     this.running = false;
-    this.cancel(this.timer);
+    this.generation++;
+    this.timer?.pause();
     this.timer = null;
     this.paused = false;
-    this.pending = null;
   }
   pause() {
     this.paused = true;
+    this.timer?.pause();
   }
   resume() {
     this.paused = false;
-    const pending = this.pending;
-    this.pending = null;
-    pending?.();
+    this.timer?.resume();
   }
   step() {
-    this.playing = Promise.resolve().then(() => this.play());
-    this.playing.then(() => {
+    const generation = this.generation;
+    this.playing = Promise.resolve().then(() => generation === this.generation ? this.play() : undefined);
+    this.playing.catch((error) => {
+      if (generation === this.generation) this.onError(error);
+    }).then(() => {
       this.playing = null;
       if (!this.running) return;
       const next = () => {
         this.timer = null;
         if (!this.running) return;
-        if (this.paused) { this.pending = next; return; }
         if (this.advanceNext) this.advance();
         this.advanceNext = true;
         this.step();
       };
-      this.timer = this.schedule(next, this.delay());
-    }, (error) => {
-      this.playing = null;
-      this.stop();
-      this.onError(error);
+      this.timer = new PlaybackWait(next, this.delay(), this.schedule, this.cancel);
+      if (!this.paused) this.timer.resume();
     });
   }
 }

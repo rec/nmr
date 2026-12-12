@@ -5,7 +5,7 @@ import vm from "node:vm";
 import { TruenameEditor } from "../nmr/web/truename-editor.mjs";
 import { clockReading } from "../nmr/web/clock-time.mjs";
 const source = fs.readFileSync(new URL("../nmr/web/app.js", import.meta.url), "utf8").replace(/^import .*;\n/gm, "");
-const runnerSource = fs.readFileSync(new URL("../nmr/web/count-runner.mjs", import.meta.url), "utf8").replace("export class", "class");
+const runnerSource = fs.readFileSync(new URL("../nmr/web/count-runner.mjs", import.meta.url), "utf8").replaceAll("export class", "class");
 const flush = () => new Promise(setImmediate);
 test("Back preserves a rejected name and a partial token", async () => {
   const app = page("http://localhost/?mode=name&value=the"); await flush();
@@ -58,15 +58,16 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   vm.runInNewContext(runnerSource + "\n" + source, {
     document: { querySelector: element, querySelectorAll: () => [], createElement: () => ({}) },
     window: { location: { get href() { return url.href; } }, history: {
-      replaceState(a, b, next) { url = new URL(next); }, pushState(a, b, next) { url = new URL(next); },
+      replaceState(a, b, next) { if (app.rejectHistory) throw new Error("blocked"); url = new URL(next); }, pushState(a, b, next) { url = new URL(next); },
     }, addEventListener(event, fn) { listeners[event] = fn; } },
-    URL, URLSearchParams, Date: ClockDate, console, TruenameEditor, clockReading,
+    URL, URLSearchParams, Date: ClockDate, console: { error(...args) { app.error = args[0]; } }, TruenameEditor, clockReading,
     ResizeObserver: class { observe() {} },
     requestAnimationFrame(fn) { fn(); },
     presentation: { root: 53, bpm: 180, position: "middle" },
     configured: configuration,
     request(action, payload) {
       calls.push({ action, payload });
+      if (app.fail === action) return Promise.reject(new Error("preview failed"));
       const result = action === "preview_truename" ? { playback: [{ onset: 0, duration }], score: { value: payload.value } }
         : { index: payload.source_type ? "123" : payload.value, truename: "the", browsed: { type: "int", value: "42", truename: "and" }, display: { kind: "text" } };
       if (hold === action) return new Promise((resolve) => { app.release = () => resolve(result); });
@@ -84,6 +85,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       setEvolution(value) { this.evolving = value; }
       play() { this.onEnded(); this.playing = true; this.plays++; }
       finish() { this.playing = false; this.onEnded(); }
+      stop() { this.finish(); }
     },
     drawScore(container, value) { container.textContent = value.value; }, highlightScore() {},
     performance: { now: () => now },
@@ -91,6 +93,54 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   });
   return app;
 }
+
+test("slow Clock coalesces ticks, displays completed work and survives blocked history", async () => {
+  const app = page("http://localhost/?mode=clock");
+  app.hold("count");
+  app.rejectHistory = true;
+  await flush();
+  for (let i = 0; i < 6; i++) { app.elapse(1200); app.tick(); await flush(); }
+  const counts = () => app.calls.filter(i => i.action === "count");
+  assert.equal(counts().length, 1);
+  app.release(); await flush();
+  assert.equal(app.element("#clock-count").textContent, "123");
+  assert.equal(counts().length, 2);
+  assert.equal(counts()[1].payload.source_value, clockReading(app.date).value);
+  assert.ok(app.calls.some(i => i.action === "preview_truename"));
+  app.element("#type").value = "cards";
+  app.element("#type").change();
+  app.hold(null);
+  app.release(); await flush();
+  assert.equal(counts().at(-1).payload.type_name, "cards");
+  app.tick(); await flush();
+  assert.equal(counts().length, 4);
+});
+
+test("skip ends a long silent tune once and a failed preview cannot stop Count", async () => {
+  const app = page(undefined, 86400); await flush();
+  const stale = app.timers.find(i => i.name === "finish");
+  app.element("#skip-phrase").click(); await flush();
+  stale.fn(); await flush();
+  assert.equal(app.timers.filter(i => i.delay === 2000).length, 1);
+  app.fail = "preview_truename";
+  app.timers.at(-1).fn(); await flush();
+  assert.equal(app.element("#count-value").value, "43");
+  app.fail = null;
+  app.timers.at(-1).fn(); await flush();
+  assert.equal(app.element("#count-value").value, "44");
+  assert.equal(app.timers.at(-1).delay, (86400 + 0.05) * 1000);
+});
+
+test("a Clock type change keeps the delay after the current tune", async () => {
+  const app = page("http://localhost/?mode=clock"); await flush();
+  app.element("#skip-phrase").click(); await flush();
+  app.element("#type").value = "int";
+  app.element("#type").change(); await flush();
+  const previews = () => app.calls.filter(i => i.action === "preview_truename").length;
+  assert.equal(previews(), 1);
+  app.elapse(3000); app.tick(); await flush();
+  assert.equal(previews(), 2);
+});
 test("Type changes preserve the exact count and pending requests cannot start stale music", async () => {
   const app = page("http://localhost/?mode=count&index=123456789012345678901234567890");
   app.hold("preview_truename");
@@ -235,12 +285,14 @@ test("pause freezes Count, preserves mute and resumes at its next number", async
   assert.equal(pause.attributes["aria-pressed"], "true");
   assert.equal(app.player.context.state, "suspended");
   app.timers.find(i => Math.abs(i.delay - 150) < 1).fn(); await flush();
-  app.timers.find(i => i.delay === 2000).fn(); await flush();
+  assert.ok(!app.timers.some(i => i.delay === 2000));
   assert.equal(app.element("#count-value").value, "42");
   app.element("#sound-toggle").click();
   assert.equal(app.player.context.state, "suspended", "Unmuting cannot resume transport");
   app.element("#sound-toggle").click();
   pause.click(); await flush();
+  app.timers.filter(i => Math.abs(i.delay - 150) < 1).at(-1).fn(); await flush();
+  app.timers.find(i => i.delay === 2000).fn(); await flush();
   assert.equal(app.element("#count-value").value, "43");
   assert.equal(app.player.volume, 0);
   assert.equal(app.player.context.state, "running");

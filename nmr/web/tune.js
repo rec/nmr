@@ -19,10 +19,17 @@ export class TunePlayer {
     this.animation = null;
     this.onEnded = onEnded;
     this.context = new AudioContext();
+    try {
+      masterOutputs.set(this.context, this.buildGraph());
+    } catch (error) {
+      this.context.close().catch(console.error);
+      throw error;
+    }
+  }
+  buildGraph() {
     const master = this.context.createGain();
     master.gain.value = masterGain;
     master.connect(this.context.destination);
-    masterOutputs.set(this.context, master);
     this.output = this.context.createGain();
     this.output.connect(master);
     this.input = this.context.createGain();
@@ -91,19 +98,12 @@ export class TunePlayer {
       oscillator.start();
     }
     this.voices = new Set();
-    this.intro = null;
-    this.introPlayed = false;
-    this.context.addEventListener("statechange", () => this.startIntro());
+    return master;
   }
-  setIntro(events) {
-    this.intro = events;
-    this.startIntro();
-  }
-  startIntro() {
-    if (this.intro && !this.introPlayed && this.context.state === "running") {
-      this.introPlayed = true;
-      this.play(this.intro);
-    }
+  dispose() {
+    if (!masterOutputs.delete(this.context)) return;
+    this.stop();
+    return this.context.close();
   }
   unlock() {
     return this.context.resume();
@@ -127,28 +127,16 @@ export class TunePlayer {
   get playing() {
     return this.voices.size > 0;
   }
-  tick(pitch = 53) {
-    const voice = this.context.createOscillator();
-    const gain = this.context.createGain();
-    const start = this.context.currentTime;
-    voice.type = "triangle";
-    voice.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
-    gain.gain.setValueAtTime(0.05, start);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.020);
-    voice.connect(gain).connect(this.output);
-    voice.onended = () => { voice.disconnect(); gain.disconnect(); };
-    voice.start(start);
-    voice.stop(start + 0.020);
-  }
   stop() {
     cancelAnimationFrame(this.animation);
     this.onPosition?.(null);
-    for (const voice of this.voices) voice.stop();
+    if (!this.playing) return;
+    const stopped = [...this.voices];
     this.voices.clear();
+    for (const voice of stopped) voice.stop();
     this.onEnded();
   }
   play(events) {
-    this.introPlayed = true;
     this.stop();
     const start = this.context.currentTime + 0.05;
     if (this.onPosition && events.length) {
@@ -177,8 +165,7 @@ export class TunePlayer {
         voice.onended = () => {
           voice.disconnect();
           gain.disconnect();
-          this.voices.delete(voice);
-          if (!this.playing) {
+          if (this.voices.delete(voice) && !this.playing) {
             cancelAnimationFrame(this.animation);
             this.onPosition?.(null);
             this.onEnded();

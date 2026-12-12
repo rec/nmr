@@ -4,6 +4,24 @@ import { CountRunner } from "../nmr/web/count-runner.mjs";
 
 const flush = () => new Promise(setImmediate);
 
+test("a stale rejection cannot stop a restart and long delays are chunked", async () => {
+  let rejectOld;
+  const timers = [];
+  let plays = 0;
+  const runner = new CountRunner(() => {
+    if (++plays === 1) return new Promise((resolve, reject) => { rejectOld = reject; });
+  }, assert.fail, assert.fail, () => 2147483648, (fn, delay) => timers.push({fn, delay}), () => {});
+  runner.start(); await flush();
+  runner.stop(); runner.start();
+  rejectOld(new Error("stale")); await flush();
+  assert.equal(timers[0].delay, 2147483647);
+  timers[0].fn();
+  assert.equal(timers[1].delay, 1);
+  timers[1].fn(); await flush();
+  assert.equal(plays, 2);
+  runner.stop();
+});
+
 function counting() {
   let value = 0n;
   let finish;
@@ -93,13 +111,14 @@ test("restarting during playback uses the current tune instead of playing twice"
   });
 });
 
-test("a playback failure stops Run and reports the error", () => {
+test("a playback failure reports the error and allows the next step", () => {
   const error = new Error("No playable tune");
   const errors = [];
   const runner = new CountRunner(() => Promise.reject(error), () => assert.fail(), (e) => errors.push(e));
   runner.start();
   return flush().then(() => {
-    assert.equal(runner.running, false);
+    assert.equal(runner.running, true);
+    runner.stop();
     assert.deepEqual(errors, [error]);
   });
 });
@@ -109,9 +128,10 @@ test("transport pause retains the next increment instead of replaying the same c
   app.runner.start(); await flush();
   app.runner.pause();
   app.finish(); await flush();
-  app.timer(); await flush();
+  assert.equal(app.timer, null);
   assert.deepEqual(app.played, [0n]);
   app.runner.resume(); await flush();
+  app.timer(); await flush();
   assert.deepEqual(app.played, [0n, 3n]);
   app.runner.stop(); app.finish();
 });

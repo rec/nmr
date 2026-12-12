@@ -19,6 +19,7 @@ class AudioNode {
 }
 
 class AudioContext {
+  close() { this.closed = true; return Promise.resolve(); }
   currentTime = 10;
   nodes = [];
   addEventListener() {}
@@ -54,6 +55,22 @@ function synth(onPosition = null) {
 function voices(player) {
   return player.context.nodes.filter((i) => i.kind === "oscillator" && i.frequency.value > 1);
 }
+
+test("late voice endings cannot complete a stopped player twice", async () => {
+  const { player, context } = synth();
+  let ends = 0;
+  player.onEnded = () => ends++;
+  player.play([{ pitch: 60, onset: 0, duration: 1 }]);
+  player.stop();
+  for (const voice of voices(player)) voice.onended();
+  await player.dispose();
+  assert.equal(ends, 1);
+  assert.ok(player.context.closed);
+  const master = player.context.nodes[0].gain;
+  const before = master.value;
+  vm.runInContext("setMasterVolume(0)", context);
+  assert.equal(master.value, before);
+});
 
 test("playback positions follow the audio clock through rests and clear on stop or completion", () => {
   const positions = [];

@@ -1,5 +1,5 @@
 import { describeObject } from "./description.mjs";
-import { drawScore, highlightScore } from "./music-notation.mjs";
+import { drawScore } from "./music-notation.mjs";
 
 export class ValueDisplay {
   constructor(container, onAction) {
@@ -30,9 +30,6 @@ export class ValueDisplay {
       else drawScore(this.container, value.score);
     }
     else this.container.append(node("pre", describeObject(value), "value-text"));
-  }
-  highlight(seconds, bpm) {
-    highlightScore(this.container, seconds, bpm);
   }
   color(hex) {
     const layout = node("div", "", "color-display");
