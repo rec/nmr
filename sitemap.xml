@@ -4,6 +4,9 @@
         <loc>https://rec.github.io/nmr/</loc>
       </url>
       <url>
+        <loc>https://rec.github.io/nmr/browser/</loc>
+      </url>
+      <url>
         <loc>https://rec.github.io/nmr/reference/nmr/</loc>
       </url>
       <url>
@@ -47,6 +50,12 @@
       </url>
       <url>
         <loc>https://rec.github.io/nmr/reference/nmr/types/chess/</loc>
+      </url>
+      <url>
+        <loc>https://rec.github.io/nmr/reference/nmr/types/chord/</loc>
+      </url>
+      <url>
+        <loc>https://rec.github.io/nmr/reference/nmr/types/color/</loc>
       </url>
       <url>
         <loc>https://rec.github.io/nmr/reference/nmr/types/fraction/</loc>
@@ -103,6 +112,15 @@
         <loc>https://rec.github.io/nmr/reference/nmr/words/</loc>
       </url>
       <url>
+        <loc>https://rec.github.io/nmr/sharing/</loc>
+      </url>
+      <url>
+        <loc>https://rec.github.io/nmr/start/</loc>
+      </url>
+      <url>
         <loc>https://rec.github.io/nmr/tunes/</loc>
+      </url>
+      <url>
+        <loc>https://rec.github.io/nmr/type-identity/</loc>
       </url>
 </urlset>
