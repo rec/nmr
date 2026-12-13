@@ -30,4 +30,4 @@ def without_homophones(words: list[str], groups: list[list[str]]) -> list[str]:
 
 
 if __name__ == "__main__":
-    tyro.cli(Main).run()
+    tyro.cli(Main, prog="remove_homophones.py").run()

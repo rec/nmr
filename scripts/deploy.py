@@ -65,4 +65,4 @@ ROOT = "/home/ax/public_html/nmr"
 
 
 if __name__ == "__main__":
-    tyro.cli(Deploy).run()
+    tyro.cli(Deploy, prog="deploy.py").run()

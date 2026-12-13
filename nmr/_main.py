@@ -122,7 +122,7 @@ class Main(BaseModel, frozen=True):
 
 
 def main(args: Sequence[str] | None = None) -> int:
-    options = tyro.cli(Main, args=args)
+    options = tyro.cli(Main, prog="nmr", args=args)
     try:
         return options.run(sys.stdin, sys.stdout, sys.stderr)
     except (ValueError, OSError) as error:
