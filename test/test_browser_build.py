@@ -1,4 +1,5 @@
 import re
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from shutil import copyfile
 from zipfile import ZipFile
@@ -6,7 +7,13 @@ from zipfile import ZipFile
 import pytest
 
 from nmr.browser_build import build_browser
-from scripts.deploy import Deploy
+
+spec = spec_from_file_location(
+    "deploy", Path(__file__).resolve().parents[1] / "scripts/deploy.py"
+)
+assert spec is not None and spec.loader is not None
+deploy = module_from_spec(spec)
+spec.loader.exec_module(deploy)
 
 
 def test_unrelated_files_stay_out_of_releases(
@@ -41,9 +48,9 @@ def test_interrupted_upload_never_replaces_public_index(
             assert (Path(command[-2]) / "python.zip").is_file()
             raise OSError("upload interrupted")
 
-    monkeypatch.setattr("scripts.deploy.run", interrupt)
+    monkeypatch.setattr(deploy, "run", interrupt)
     with pytest.raises(OSError, match="upload interrupted"):
-        Deploy().run()
+        deploy.Deploy().run()
     assert not any("index.html" in i[-1] for i in commands)
 
 
