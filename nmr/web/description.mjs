@@ -5,7 +5,7 @@ export function describeObject({ type, value }) {
     case "uuid":
     case "isbn": return `${type}:${value}`;
     case "semver": return `v${value}`;
-    case "ip": return value.includes(":") ? `ip6:${expandIPv6(value)}` : `ip4:${value}`;
+    case "ip": return value.includes(":") ? expandIPv6(value) : value;
     default: return value;
   }
 }

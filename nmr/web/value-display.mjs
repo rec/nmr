@@ -29,7 +29,10 @@ export class ValueDisplay {
       if (value.error) this.container.append(node("p", value.value ? `${value.value} · ${value.error}` : value.error));
       else drawScore(this.container, value.score);
     }
-    else this.container.append(node("pre", describeObject(value), "value-text"));
+    else {
+      const className = value.type === "uuid" ? "value-text uuid-value" : "value-text";
+      this.container.append(node("pre", describeObject(value), className));
+    }
   }
   color(hex) {
     const layout = node("div", "", "color-display");

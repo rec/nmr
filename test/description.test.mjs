@@ -22,15 +22,15 @@ test("UUID, ISBN, and semantic version descriptions identify the type", () => {
   assert.equal(describeObject({type: "semver", value: "1.2.3-rc.1"}), "v1.2.3-rc.1");
 });
 
-test("IP descriptions identify the family and show all eight IPv6 segments", () => {
+test("IP descriptions show plain addresses with all eight IPv6 segments", () => {
   for (const [value, expected] of [
-    ["192.0.2.1", "ip4:192.0.2.1"],
-    ["::", "ip6:0:0:0:0:0:0:0:0"],
-    ["::1", "ip6:0:0:0:0:0:0:0:1"],
-    ["2001:db8::", "ip6:2001:db8:0:0:0:0:0:0"],
-    ["2001:db8::1", "ip6:2001:db8:0:0:0:0:0:1"],
-    ["::ffff:192.0.2.1", "ip6:0:0:0:0:0:ffff:c000:201"],
-    ["2001:db8:1:2:3:4:5:6", "ip6:2001:db8:1:2:3:4:5:6"],
+    ["192.0.2.1", "192.0.2.1"],
+    ["::", "0:0:0:0:0:0:0:0"],
+    ["::1", "0:0:0:0:0:0:0:1"],
+    ["2001:db8::", "2001:db8:0:0:0:0:0:0"],
+    ["2001:db8::1", "2001:db8:0:0:0:0:0:1"],
+    ["::ffff:192.0.2.1", "0:0:0:0:0:ffff:c000:201"],
+    ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2:3:4:5:6"],
   ]) {
     assert.equal(describeObject({type: "ip", value}), expected);
   }
