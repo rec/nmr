@@ -1,6 +1,6 @@
 /* Use a monotonic clock for relative waits, including very long muted tunes. */
 export class PlaybackWait {
-  constructor(done, duration, schedule = setTimeout, cancel = clearTimeout) {
+  constructor(done, duration, schedule = (callback, delay) => setTimeout(callback, delay), cancel = (timer) => clearTimeout(timer)) {
     this.done = done;
     this.remaining = duration;
     this.schedule = schedule;
@@ -39,7 +39,7 @@ export class PlaybackWait {
 
 /* Mode changes stop the runner; transport pause retains its next iteration. */
 export class CountRunner {
-  constructor(play, advance, onError, delay = () => 2000, schedule = (callback, delay) => setTimeout(callback, delay), cancel = (timer) => clearTimeout(timer)) {
+  constructor(play, advance, onError, delay = () => 2000, schedule, cancel) {
     this.play = play;
     this.advance = advance;
     this.onError = onError;

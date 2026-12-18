@@ -89,8 +89,15 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
     },
     drawScore(container, value) { container.textContent = value.value; }, highlightScore() {},
     performance: { now: () => now },
-    setTimeout(fn, delay) { timers.push({ name: fn.name, fn() { now += delay; fn(); }, delay }); return timers.length; },
-    clearTimeout(id) { if (id) timers[id - 1].canceled = true; },
+    setTimeout(fn, delay) {
+      if (this !== undefined && !this.document) throw new TypeError("Illegal invocation");
+      timers.push({ name: fn.name, fn() { now += delay; fn(); }, delay });
+      return timers.length;
+    },
+    clearTimeout(id) {
+      if (this !== undefined && !this.document) throw new TypeError("Illegal invocation");
+      if (id) timers[id - 1].canceled = true;
+    },
   });
   return app;
 }
@@ -216,6 +223,7 @@ test("Name accepts truenames and Back restores mode, type and exact index", asyn
 
 test("Count advances before audio is unlocked and mute only changes the volume", async () => {
   const app = page(); await flush();
+  assert.ifError(app.error);
   assert.equal(app.player.volume, 0);
   assert.equal(app.player.evolving, true);
   app.element("#evolve").checked = false;
@@ -294,12 +302,15 @@ test("a pending clock tick retains the complete previous reading", async () => {
 
 test("pause freezes Count, preserves mute and resumes at its next number", async () => {
   const app = page(); await flush();
+  assert.ifError(app.error);
   const pause = app.element("#pause-toggle");
   assert.equal(pause.hidden, false);
   pause.click(); await flush();
   assert.equal(pause.attributes["aria-pressed"], "true");
   assert.equal(app.player.context.state, "suspended");
-  app.timers.find(i => Math.abs(i.delay - 150) < 1).fn(); await flush();
+  const canceled = app.timers.find(i => Math.abs(i.delay - 150) < 1);
+  assert.equal(canceled.canceled, true);
+  canceled.fn(); await flush();
   assert.ok(!app.timers.some(i => i.delay === 2000));
   assert.equal(app.element("#count-value").value, "42");
   app.element("#sound-toggle").click();
@@ -468,6 +479,11 @@ test("A bare URL starts in Clock and the title cycles through Count, Name, and C
   assert.equal(app.element("#clock-reading").hidden, false);
   await flush();
   for (const mode of ["count", "name", "clock"]) {
+    if (mode === "name") {
+      app.element("#pause-toggle").click();
+      await flush();
+      assert.equal(app.element("#playback-status").textContent, "Paused");
+    }
     app.element("#mode-toggle").click();
     await flush();
     assert.equal(app.element("#workspace").dataset.mode, mode);
