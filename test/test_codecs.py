@@ -13,7 +13,7 @@ CASES = [
         "123e4567-e89b-12d3-a456-426614174000",
         "123e4567-e89b-12d3-a456-426614174000",
     ),
-    ("semver", "v1.2.3-rc.1+build.004", "1.2.3-rc.1+build.004"),
+    ("semver", "v1.2.3-rc.1", "1.2.3-rc.1"),
     ("phone", "+44 (20) 7946-0958;ext=004", "+442079460958;ext=004"),
     ("latlong", "-33.8688,151.2093", "-33.868802248,151.209301638"),
     ("latlong", "40,-74", "40.000000884,-73.999997709"),
@@ -103,15 +103,21 @@ def test_string_uses_the_id_category_without_a_text_alias() -> None:
     assert result.value == ""
 
 
-def test_semver_browsing_normalizes_invalid_metadata() -> None:
-    from nmr.pack_numbers import Packer
-    from nmr.types.sem_ver import Semver, metadata_index
+@pytest.mark.parametrize("value", ["1.2.3+build.004", "1.2.3-rc.1+build.004"])
+def test_semver_encoding_rejects_build_metadata(value: str) -> None:
+    with pytest.raises(ValueError, match="build metadata"):
+        Nmr().encode(value, "semver")
 
-    index = Packer(count=5).pack(0, 0, 0, metadata_index("01.."), metadata_index(".."))
+
+def test_semver_browsing_normalizes_invalid_prerelease() -> None:
+    from nmr.pack_numbers import Packer
+    from nmr.types.sem_ver import Semver, prerelease_index
+
+    index = Packer(count=4).pack(0, 0, 0, prerelease_index("01.."))
     with pytest.raises(ValueError):
         Semver.index_to_str(index)
     value = Semver.index_to_str(index, browse=True)
-    assert value == "0.0.0-1.0.0+0.0.0"
+    assert value == "0.0.0-1.0.0"
     assert Semver.index_to_str(Semver.str_to_index(value)) == value
 
 

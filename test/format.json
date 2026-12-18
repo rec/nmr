@@ -206,10 +206,10 @@
     },
     {
       "type": "semver",
-      "input": "1.2.3-rc.1+build.004",
-      "value": "1.2.3-rc.1+build.004",
+      "input": "1.2.3-rc.1",
+      "value": "1.2.3-rc.1",
       "scope": null,
-      "truename": "semver:this weed zoo bold salad haven yield lift silk laser cold ping these chat since seven high did twin dark park sexy bear feel water"
+      "truename": "semver:if three metal con raise level soft deal dirty"
     },
     {
       "type": "isbn",
