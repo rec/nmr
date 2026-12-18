@@ -211,8 +211,8 @@ function refresh(push = false, reading = null) {
     }
     current = { ...result, truename: name };
     const canonical = result.browsed?.truename;
-    const showObjectName = canonical && (mode !== "clock" || name !== canonical);
-    sourceName.textContent = mode === "clock" || name !== canonical ? name : "";
+    const showObjectName = canonical && (mode === "name" || name !== canonical);
+    sourceName.textContent = name;
     if (mode === "clock") {
       clockSnapshot = reading;
       countInput.value = result.index;

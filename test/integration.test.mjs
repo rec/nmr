@@ -285,15 +285,16 @@ test("entering Clock defaults to All types and toggles between date/time and its
   assert.equal(app.element("#count-value").hidden, false);
 });
 
-test("Clock shows the source truename and labels only a different object name", async () => {
-  const app = page("http://localhost/?mode=clock");
+for (const mode of ["Clock", "Count"]) test(`${mode} shows the source truename and labels only a different object name`, async () => {
+  const app = page(`http://localhost/?mode=${mode.toLowerCase()}`);
   app.browsedName = "the";
   await flush();
   assert.equal(app.element("#source-name").textContent, "the");
   assert.equal(app.element("#object-name-row").textContent, "");
 
   app.browsedName = "and";
-  app.tick(); await flush();
+  app.element("#type").value = "cards";
+  app.element("#type").change(); await flush();
   assert.equal(app.element("#source-name").textContent, "the");
   assert.equal(app.element("#object-name-row").textContent, "Object name · and");
 });

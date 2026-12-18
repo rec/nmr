@@ -21,8 +21,9 @@ name, select All types or the matching type. Finite types wrap.
 
 ## Count and Clock
 
-Count uses an exact integer and the Increment in Settings. It plays, waits the
+Count shows the current integer index's truename below the number. It plays, waits the
 Delay between tunes (s), and increments continuously, including while muted.
+Set the increment in Settings.
 The delay defaults to two seconds and is shared with Clock. Clock generates its
 index from Time or DateTime and decodes it within the selected Type, or globally.
 Clock plays the first tune immediately, lets it finish, waits the shared delay,
@@ -58,10 +59,11 @@ Note timings and volume envelopes stay the
 same; the echo adds a short tail. Switch Evolve off for a fixed triangle-like tone.
 ## Sharing
 
-Copy **Object name** as plain text to share a fixed value. In Clock, that label
-appears when the value has a different truename from the index. If the label
-is absent and Clock shows a value, copy the truename below the clock. Truenames are
-reversible, including names for private phone numbers or locations. Copy the
+Copy **Object name** as plain text to share a fixed value. In Clock and Count,
+that label appears when the value has a different truename from the index.
+If the label is absent and you see a value, copy the truename below the time or
+count. Truenames are reversible, including names for private phone numbers or
+locations. Copy the
 address bar to share a view. Opening or reloading that link sends its query
 to the host. Conversion runs locally after the browser downloads its runtime.
 The installed CLI can decode offline.
