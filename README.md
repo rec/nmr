@@ -396,9 +396,10 @@ The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive
 changes work in Name and Count modes. Clock's object display is read-only.
 
-The **Object name** below the displayed value is its canonical truename.
-Copy the words and prefix shown there to send this exact object. A Count or
-Clock index may browse to a different canonical index. The music area has its
+Clock shows the current index's truename beneath the time. If the displayed
+value has a different truename, Clock shows it below the value as **Object name**.
+To share the value, copy **Object name** when present or the truename beneath the
+clock. In Count and Name, use **Object name**. The music area has its
 own name, score and playback status. Selected types play short names, and
 All types plays full names. Highlighting defaults to orange.
 The current tune finishes when mode or Type changes. The speaker button starts
@@ -427,7 +428,7 @@ hidden in Name mode, which remains playable. Pause and mute are independent.
 New share links use separate mode and type parameters, an index and increment,
 and a Name value when applicable. Back and Forward restore the new link state.
 Opening a Clock or running Count link starts progression. To share a fixed
-object with the fewest moving parts, share its **Object name** as plain text.
+object, share its canonical truename as plain text.
 A truename is reversible and can reveal a private coordinate or phone number.
 Opening or reloading a link sends the query to the host. The worker processes
 edits locally, and cold starts download runtime assets. Use the installed CLI

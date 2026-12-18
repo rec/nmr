@@ -14,8 +14,8 @@ sends the query to the host.
 ## Share a discovery
 
 Click the heading to explore **Clock** or **Count**. Pause on a value and
-copy **Object name**. The count can refer to a different position in the
-sequence, and the score may still be playing an earlier tune.
+copy **Object name**. If Clock shows a value without that label, copy the
+truename below the time. The score may still be playing an earlier tune.
 
 The speaker starts muted. Click it to hear the music. Resume playback to
 continue Count or return Clock to the current time.

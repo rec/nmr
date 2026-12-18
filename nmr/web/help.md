@@ -29,7 +29,8 @@ Clock plays the first tune immediately, lets it finish, waits the shared delay,
 then plays the tune for the next new whole second. The display keeps updating
 each second. Time only and Display UTC are in Settings.
 Entering Clock selects All types. Date and time occupy two lines; click that area
-to show the live count, and click again to return to date/time. You can select a
+to show the live count, and click again to return to date/time. The current
+index's truename appears below either view. You can select a
 specific Type afterward.
 All types follows the catalogue's numeric ordering. Some types occur more
 often, and music selects only some readings because each phrase finishes first.
@@ -38,7 +39,7 @@ often, and music selects only some readings because each phrase finishes first.
 
 The speaker button toggles mute and starts muted. Muting leaves progression
 running. The music area labels its score and name as playing, muted, paused,
-or last played. The Object name below the value is the canonical name to share.
+or last played.
 A wrapped object's canonical name can differ from the name used for music.
 Changing mode or Type lets the current tune finish. Choose **Skip current tune**
 in Settings to end a long phrase, including a silent preview. Unmuting during
@@ -57,7 +58,9 @@ Note timings and volume envelopes stay the
 same; the echo adds a short tail. Switch Evolve off for a fixed triangle-like tone.
 ## Sharing
 
-Copy the Object name as plain text to share a fixed value. Truenames are
+Copy **Object name** as plain text to share a fixed value. In Clock, that label
+appears when the value has a different truename from the index. If the label
+is absent and Clock shows a value, copy the truename below the clock. Truenames are
 reversible, including names for private phone numbers or locations. Copy the
 address bar to share a view. Opening or reloading that link sends its query
 to the host. Conversion runs locally after the browser downloads its runtime.

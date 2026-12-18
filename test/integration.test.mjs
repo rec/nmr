@@ -69,7 +69,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       calls.push({ action, payload });
       if (app.fail === action) return Promise.reject(new Error("preview failed"));
       const result = action === "preview_truename" ? { playback: [{ onset: 0, duration }], score: { value: payload.value } }
-        : { index: payload.source_type ? "123" : payload.value, truename: "the", browsed: { type: "int", value: "42", truename: "and" }, display: { kind: "text" } };
+        : { index: payload.source_type ? "123" : payload.value, truename: "the", browsed: { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: "text" } };
       if (hold === action) return new Promise((resolve) => { app.release = () => resolve(result); });
       return Promise.resolve(result);
     },
@@ -285,7 +285,20 @@ test("entering Clock defaults to All types and toggles between date/time and its
   assert.equal(app.element("#count-value").hidden, false);
 });
 
-test("a pending clock tick retains the complete previous reading", async () => {
+test("Clock shows the source truename and labels only a different object name", async () => {
+  const app = page("http://localhost/?mode=clock");
+  app.browsedName = "the";
+  await flush();
+  assert.equal(app.element("#source-name").textContent, "the");
+  assert.equal(app.element("#object-name-row").textContent, "");
+
+  app.browsedName = "and";
+  app.tick(); await flush();
+  assert.equal(app.element("#source-name").textContent, "the");
+  assert.equal(app.element("#object-name-row").textContent, "Object name · and");
+});
+
+test("a pending or failed clock tick retains the complete previous reading", async () => {
   const app = page("http://localhost/?mode=clock"); await flush();
   const snapshot = () => [
     app.element("#count-value").value,
@@ -294,10 +307,18 @@ test("a pending clock tick retains the complete previous reading", async () => {
   const before = snapshot();
   assert.equal(before.at(-1), "text");
   app.hold("count");
+  app.elapse(1000);
   app.timers.find((i) => i.delay <= 1000).fn(); await flush();
   assert.deepEqual(snapshot(), before);
   app.release(); await flush();
   assert.equal(app.element("#value-display").textContent, "text");
+  const completed = snapshot();
+  assert.notDeepEqual(completed, before);
+  app.fail = "count";
+  app.elapse(1000);
+  app.tick(); await flush();
+  assert.deepEqual(snapshot(), completed);
+  assert.match(app.element("#message").textContent, /failed/);
 });
 
 test("pause freezes Count, preserves mute and resumes at its next number", async () => {

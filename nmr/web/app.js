@@ -205,13 +205,14 @@ function refresh(push = false, reading = null) {
     if (mode === "clock" && paused && !pausedAtRequest) return null;
     const name = result.full_truename || result.truename;
     if (!name) {
-      clearObject();
+      if (mode !== "clock") clearObject();
       message.textContent = result.message || result.browse_error || "";
       return null;
     }
     current = { ...result, truename: name };
     const canonical = result.browsed?.truename;
-    sourceName.textContent = name === canonical ? "" : name;
+    const showObjectName = canonical && (mode !== "clock" || name !== canonical);
+    sourceName.textContent = mode === "clock" || name !== canonical ? name : "";
     if (mode === "clock") {
       clockSnapshot = reading;
       countInput.value = result.index;
@@ -221,7 +222,7 @@ function refresh(push = false, reading = null) {
       clockTimeElement.dateTime = reading.value;
     }
     display.show(result.display);
-    objectName.textContent = canonical ? `Object name · ${canonical}` : "";
+    objectName.textContent = showObjectName ? `Object name · ${canonical}` : "";
     fitValueText();
     if (mode === "clock") {
       for (const button of display.container.querySelectorAll("button")) button.disabled = true;
@@ -233,7 +234,7 @@ function refresh(push = false, reading = null) {
     return current;
   }).catch((error) => {
     if (revision === version && generation === selection) {
-      clearObject();
+      if (mode !== "clock") clearObject();
       report(error);
     }
     return null;
