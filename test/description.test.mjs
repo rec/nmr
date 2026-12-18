@@ -15,10 +15,11 @@ test("other scalar descriptions retain their existing formatting", () => {
   assert.equal(describeObject({type: "time", value: "12:34:00"}), '12:34:00');
 });
 
-test("UUID, ISBN, and semantic version descriptions identify the type", () => {
+test("UUID, ISBN, UPC, and semantic version descriptions identify the type", () => {
   const uuid = "00000000-0000-0000-0000-000000000123";
   assert.equal(describeObject({type: "uuid", value: uuid}), `uuid:${uuid}`);
   assert.equal(describeObject({type: "isbn", value: "0000000000"}), "isbn:0000000000");
+  assert.equal(describeObject({type: "upc", value: "000000000000"}), "upc:000000000000");
   assert.equal(describeObject({type: "semver", value: "1.2.3-rc.1"}), "v1.2.3-rc.1");
 });
 

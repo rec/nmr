@@ -3,6 +3,7 @@ export function describeObject({ type, value }) {
   switch (type) {
     case "string": return JSON.stringify(value);
     case "uuid":
+    case "upc":
     case "isbn": return `${type}:${value}`;
     case "semver": return `v${value}`;
     case "ip": return value.includes(":") ? expandIPv6(value) : value;
