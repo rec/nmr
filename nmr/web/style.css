@@ -77,6 +77,10 @@ main {
   grid-template-rows: minmax(0, 96px) minmax(0, 240px) minmax(0, 212px) 20px minmax(0, 120px) 20px;
   gap: 8px;
 }
+#workspace[data-mode="clock"] {
+  --clock-time-size: clamp(8px, 6vw, 40px);
+  grid-template-rows: minmax(0, 96px) minmax(0, 112px) minmax(0, 212px) minmax(0, 120px) 20px;
+}
 h1 {
   margin: 0;
   font-size: 96px;
@@ -133,19 +137,18 @@ select { font: inherit; color: inherit; max-width: 100%; border: 1px solid #9aac
 #source-region { overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 #source-region > * { width: 100%; min-height: 0; max-height: 100%; overflow: auto; padding-block: 4px; }
 #source-name { margin: 0; font-size: clamp(26px, 4vw, 40px); line-height: 1.2; overflow-wrap: anywhere; }
-#workspace[data-mode="clock"] #source-region { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 184px) 40px; align-content: center; }
+#workspace[data-mode="clock"] #source-region { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 52px); align-content: center; }
 #source-region #clock-reading { height: 100%; border: 0; border-radius: 6px; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; container-type: size; }
 #clock-reading:focus-visible { outline: 2px solid #245d50; outline-offset: -2px; }
 #clock-count { display: block; align-content: center; height: 100%; overflow-wrap: anywhere; font-size: min(72px, 12cqw, 80cqh); font-variant-numeric: tabular-nums; }
-#clock-time { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); height: 100%; overflow: hidden; line-height: 1; font-variant-numeric: tabular-nums; }
-#clock-time span { display: block; align-content: center; white-space: nowrap; font-size: min(80px, 12cqw, 48cqh); }
-#clock-time #clock-date { font-size: min(64px, 10cqw, 48cqh); }
-#workspace[data-mode="clock"] #source-name { height: 40px; padding: 0; font-size: clamp(24px, 3vw, 32px); line-height: 40px; white-space: nowrap; }
+#clock-time { display: flex; align-items: center; justify-content: center; gap: 0.45em; height: 100%; white-space: nowrap; font-size: var(--clock-time-size); line-height: 1; font-variant-numeric: tabular-nums; }
+#workspace[data-mode="clock"] #source-name { padding: 0; font-size: calc(1.2 * var(--clock-time-size)); white-space: nowrap; }
 #message { margin: 0; overflow: auto; color: #8b3328; font-size: 14px; text-align: center; }
 #object-name-row { overflow: auto; text-align: center; font-size: 14px; }
 #object-name-row:empty { visibility: hidden; }
 #playback-status { margin: 0; font-size: 14px; }
 #playback-area { display: grid; grid-template-rows: 21px minmax(0, 36px) minmax(0, 1fr); border: 1px solid #bdc9bc; border-radius: 12px; padding: 4px 8px; text-align: center; }
+#workspace[data-mode="clock"] #playback-area { grid-template-rows: minmax(0, 1fr); }
 #playing-name { margin: 0; overflow: auto; overflow-wrap: anywhere; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; }
 #playing-score { min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 #playing-score svg { width: 100%; height: 100%; }

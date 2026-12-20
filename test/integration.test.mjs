@@ -36,6 +36,9 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   };
   const calls = [];
   const timers = [];
+  const frames = new Map();
+  const highlights = [];
+  let nextFrame = 0;
   let now = 0;
   let wallTime = Date.now();
   class ClockDate extends Date {
@@ -45,10 +48,16 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   const listeners = {};
   let player;
   let hold;
-  const app = { element, calls, timers, listeners,
+  const app = { element, calls, timers, listeners, highlights,
     get player() { return player; },
     get url() { return url; },
     elapse(milliseconds) { wallTime += milliseconds; },
+    frame(milliseconds) {
+      now += milliseconds;
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback();
+    },
     get date() { return new Date(wallTime); },
     tick() { timers.filter(i => i.name === "tick").at(-1).fn(); },
     switch(mode) { for (let i = 0; i < 3 && element("#workspace").dataset.mode !== mode; i++) element("#mode-toggle").click(); },
@@ -62,7 +71,8 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
     }, addEventListener(event, fn) { listeners[event] = fn; } },
     URL, URLSearchParams, Date: ClockDate, console: { error(...args) { app.error = args[0]; } }, TruenameEditor, clockReading,
     ResizeObserver: class { observe() {} },
-    requestAnimationFrame(fn) { fn(); },
+    requestAnimationFrame(fn) { frames.set(++nextFrame, fn); return nextFrame; },
+    cancelAnimationFrame(id) { frames.delete(id); },
     presentation: { root: 53, bpm: 180, position: "middle" },
     configured: configuration,
     request(action, payload) {
@@ -87,7 +97,8 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       finish() { this.playing = false; this.onEnded(); }
       stop() { this.finish(); }
     },
-    drawScore(container, value) { container.textContent = value.value; }, highlightScore() {},
+    drawScore(container, value) { container.textContent = value.value; },
+    highlightScore(container, seconds) { highlights.push(seconds); },
     performance: { now: () => now },
     setTimeout(fn, delay) {
       if (this !== undefined && !this.document) throw new TypeError("Illegal invocation");
@@ -285,8 +296,8 @@ test("entering Clock defaults to All types and toggles between date/time and its
   assert.equal(app.element("#count-value").hidden, false);
 });
 
-for (const mode of ["Clock", "Count"]) test(`${mode} shows the source truename and labels only a different object name`, async () => {
-  const app = page(`http://localhost/?mode=${mode.toLowerCase()}`);
+test("Count shows the source truename and labels only a different object name", async () => {
+  const app = page("http://localhost/?mode=count");
   app.browsedName = "the";
   await flush();
   assert.equal(app.element("#source-name").textContent, "the");
@@ -297,6 +308,37 @@ for (const mode of ["Clock", "Count"]) test(`${mode} shows the source truename a
   app.element("#type").change(); await flush();
   assert.equal(app.element("#source-name").textContent, "the");
   assert.equal(app.element("#object-name-row").textContent, "Object name · and");
+});
+
+test("Clock shows the source truename and score without the other name or status fields", async () => {
+  const app = page("http://localhost/?mode=clock");
+  app.browsedName = "the";
+  await flush();
+  assert.equal(app.element("#source-name").textContent, "the");
+  app.browsedName = "and";
+  app.tick(); await flush();
+  assert.equal(app.element("#source-name").textContent, "the");
+  assert.equal(app.element("#playing-score").textContent, "the");
+  for (const field of ["#object-name-row", "#playing-name", "#playback-status"]) {
+    assert.equal(app.element(field).hidden, true);
+  }
+});
+
+test("the muted Clock highlights notes before audio unlock and freezes the highlight when paused", async () => {
+  const app = page("http://localhost/?mode=clock", 1); await flush();
+  assert.equal(app.player.context.state, "suspended");
+  app.frame(250);
+  assert.equal(app.highlights.at(-1), 0.2);
+  app.element("#pause-toggle").click();
+  app.frame(200);
+  assert.equal(app.highlights.at(-1), 0.2);
+  app.element("#pause-toggle").click();
+  app.elapse(1000);
+  app.tick(); await flush();
+  app.frame(200);
+  assert.equal(app.highlights.at(-1), 0.4);
+  app.element("#skip-phrase").click(); await flush();
+  assert.equal(app.highlights.at(-1), null);
 });
 
 test("a pending or failed clock tick retains the complete previous reading", async () => {

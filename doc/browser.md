@@ -13,9 +13,10 @@ sends the query to the host.
 
 ## Share a discovery
 
-Click the heading to explore **Clock** or **Count**. Pause on a value and
-copy **Object name**. If the value has no **Object name** label, copy the
-truename below the time or count. The score may still be playing an earlier tune.
+Click the heading to explore **Clock** or **Count**. In Count, pause on a value
+and copy **Object name** when it appears or the truename below the count.
+In Clock, pause and paste the truename below the time into Name mode to get
+**Object name**. The score may still be playing an earlier tune.
 
 The speaker starts muted. Click it to hear the music. Resume playback to
 continue Count or return Clock to the current time.

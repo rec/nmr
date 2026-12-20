@@ -2,11 +2,16 @@
 export class PlaybackWait {
   constructor(done, duration, schedule = (callback, delay) => setTimeout(callback, delay), cancel = (timer) => clearTimeout(timer)) {
     this.done = done;
+    this.duration = duration;
     this.remaining = duration;
     this.schedule = schedule;
     this.cancelTimer = cancel;
     this.timer = null;
     this.generation = 0;
+  }
+  get elapsed() {
+    const remaining = this.timer === null ? this.remaining : Math.max(0, this.deadline - performance.now());
+    return this.duration - remaining;
   }
   resume() {
     if (this.timer !== null || !this.done) return;

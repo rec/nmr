@@ -29,7 +29,7 @@ index from Time or DateTime and decodes it within the selected Type, or globally
 Clock plays the first tune immediately, lets it finish, waits the shared delay,
 then plays the tune for the next new whole second. The display keeps updating
 each second. Time only and Display UTC are in Settings.
-Entering Clock selects All types. Date and time occupy two lines; click that area
+Entering Clock selects All types. Date and time share one line. Click that area
 to show the live count, and click again to return to date/time. The current
 index's truename appears below either view. You can select a
 specific Type afterward.
@@ -38,9 +38,9 @@ often, and music selects only some readings because each phrase finishes first.
 
 ## Playback
 
-The speaker button toggles mute and starts muted. Muting leaves progression
-running. The music area labels its score and name as playing, muted, paused,
-or last played.
+The speaker button toggles mute and starts muted. The music keeps progressing
+and the score highlights notes while muted. In Count and Name, the music area
+also shows the tune's name and playback status.
 A wrapped object's canonical name can differ from the name used for music.
 Changing mode or Type lets the current tune finish. Choose **Skip current tune**
 in Settings to end a long phrase, including a silent preview. Unmuting during
@@ -59,11 +59,10 @@ Note timings and volume envelopes stay the
 same; the echo adds a short tail. Switch Evolve off for a fixed triangle-like tone.
 ## Sharing
 
-Copy **Object name** as plain text to share a fixed value. In Clock and Count,
-that label appears when the value has a different truename from the index.
-If the label is absent and you see a value, copy the truename below the time or
-count. Truenames are reversible, including names for private phone numbers or
-locations. Copy the
-address bar to share a view. Opening or reloading that link sends its query
+To share a fixed value from Clock, pause it and paste the truename below the
+time into Name mode to get **Object name**. In Count, copy **Object name** when
+it appears or the truename below the count. Truenames are reversible, including
+names for private phone numbers or locations. Copy the address bar to share a
+view. Opening or reloading that link sends its query
 to the host. Conversion runs locally after the browser downloads its runtime.
 The installed CLI can decode offline.

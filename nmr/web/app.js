@@ -285,16 +285,25 @@ function playCurrent() {
     }
     tuneActive = true;
     updatePlaybackStatus();
-    // Browsers suspend audio before the first gesture; muted Count still advances.
+    // Before audio is unlocked, the silent transport also drives score highlighting.
     if (!player?.playing) {
       const duration = Math.max(0, ...music.playback.map((i) => i.onset + i.duration));
+      const leadIn = 0.05;
       return new Promise((resolve) => {
-        silentWait = new PlaybackWait(() => {
+        const wait = new PlaybackWait(() => {
+          cancelAnimationFrame(frame);
+          highlightScore(score, null, render.bpm);
           silentWait = null;
           finishPlayback();
           resolve();
-        }, (duration + 0.05) * 1000);
-        if (!paused || mode === "name") silentWait.resume();
+        }, (duration + leadIn) * 1000);
+        const update = () => {
+          highlightScore(score, wait.elapsed / 1000 - leadIn, render.bpm);
+          frame = requestAnimationFrame(update);
+        };
+        silentWait = wait;
+        if (!paused || mode === "name") wait.resume();
+        let frame = requestAnimationFrame(update);
       });
     }
     return new Promise((resolve) => { resolvePlayback = resolve; });
@@ -330,6 +339,9 @@ function activate(push = false) {
   countInput.hidden = mode !== "count";
   clockReadingButton.hidden = mode !== "clock";
   sourceName.hidden = mode === "name";
+  objectName.hidden = mode === "clock";
+  playbackStatus.hidden = mode === "clock";
+  playingName.hidden = mode === "clock";
   pause.hidden = mode === "name";
   updatePlaybackStatus();
   if (player && paused) (mode === "name" ? player.unlock() : player.context.suspend()).then(updatePlaybackStatus).catch(report);
@@ -412,7 +424,7 @@ pause.addEventListener("click", () => {
   }
   updatePlaybackStatus();
 });
-retain.addEventListener("change", () => { if (!retain.checked && !player?.playing) clearPlayback(); });
+retain.addEventListener("change", () => { if (!retain.checked && !tuneActive) clearPlayback(); });
 evolve.addEventListener("change", () => player?.setEvolution(evolve.checked));
 color.addEventListener("input", () => score.style.setProperty("--playing-note-color", color.value));
 for (const input of [countInput, increment]) {

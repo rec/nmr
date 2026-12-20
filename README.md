@@ -402,12 +402,14 @@ The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive
 changes work in Name and Count modes. Clock's object display is read-only.
 
-Clock and Count show the current index's truename beneath the time or number.
-If the displayed value has a different truename, it appears below the value as
-**Object name**. To share the value, copy **Object name** when present or the
-truename beneath the time or number. In Name, use **Object name**. The music
-area has its own name, score and playback status. Selected types play short names, and
-All types plays full names. Highlighting defaults to orange.
+Clock shows the date and time on one line, with the current index's truename
+below it. To get the displayed value's canonical name, pause Clock and paste
+that truename into Name mode. In Count, copy **Object name** when it appears or
+the truename below the number. In Name, copy **Object name**.
+
+The score highlights notes during playback, including while muted. Selected
+types play short names, and All types plays full names. Highlighting defaults
+to orange.
 The current tune finishes when mode or Type changes. The speaker button starts
 muted and toggles sound without stopping Count or Clock progression.
 Keep last played music in Settings is enabled by default; disabling it
