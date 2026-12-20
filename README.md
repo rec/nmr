@@ -295,10 +295,9 @@ the circle of fourths. The codec accepts costs through 8,192.
 This spacing rule changed the chord truename mapping. Use the original nmr
 revision to recover an older chord truename.
 
-In Count and Name, select Chord to hear all notes sound together for one beat
-at their normalized register. In Clock, Chord shows the decoded chord and
-plays the melody for its index in the lower score. Press a displayed chord
-to hear it alongside the current tune. It sounds for at least one beat
+Select Chord to see the decoded chord in the object panel. The lower score
+shows the melody for the index in every view. Press a displayed chord to hear
+its notes sound together alongside the tune. It sounds for at least one beat
 and sustains while held. All types uses the full
 index for playback. Voicings outside the MIDI preview range can still be
 encoded and decoded.

@@ -133,7 +133,6 @@ function clearPlayback() {
   playTuneButton.disabled = true;
   playingName.textContent = "";
   score.replaceChildren();
-  setDisplayedChord(score);
   updatePlaybackStatus();
 }
 function updatePlaybackStatus() {
@@ -327,7 +326,7 @@ async function previewTune(item, render) {
   const music = await request("preview_truename", {
     value: item.truename,
     absolute: !type.value,
-    melody: mode === "clock",
+    melody: true,
     ...render,
   });
   return { name: item.truename, music, bpm: render.bpm };
@@ -340,10 +339,6 @@ function showTune(tune) {
   score.replaceChildren();
   if (music.score) drawScore(score, music.score);
   else score.textContent = music.score_error || "";
-  setDisplayedChord(score, music);
-  const label = music.kind === "chord" ? "Play this chord" : "Play this tune";
-  playTuneButton.setAttribute("aria-label", label);
-  playTuneButton.title = label;
   playbackUnavailable = Boolean(music.playback_error);
   playTuneButton.disabled = !player || playbackUnavailable;
   if (playbackUnavailable) {
@@ -555,13 +550,7 @@ function stopTune(fade = 0) {
   silentWait?.finish();
   if (player?.playing) player.stop(fade);
 }
-for (const type of ["pointerdown", "keydown", "click"]) {
-  playTuneButton.addEventListener(type, (event) => {
-    if (shownTune?.music.kind === "chord") {
-      if (!playTuneButton.disabled) pressChord(shownTune.music, event, score);
-    } else if (type === "click") replayTune().catch(report);
-  });
-}
+playTuneButton.addEventListener("click", () => replayTune().catch(report));
 for (const type of ["pointerup", "pointercancel", "lostpointercapture", "keyup", "blur"]) {
   window.addEventListener(type, releaseChord);
 }

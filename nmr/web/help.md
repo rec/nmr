@@ -41,7 +41,7 @@ The speaker button toggles mute and starts muted. The music keeps progressing
 and the score highlights notes while muted. In Count and Name, the music area
 also shows the tune's name and playback status.
 A wrapped object's canonical name can differ from the name used for music.
-In Clock with Chord selected, the object shows the chord and the lower score
+With Chord selected, the object panel shows the chord. The lower score always
 shows the melody that plays. Press a chord to hear it over the current tune.
 It sounds for at least one beat and sustains while held.
 The notes stay highlighted while the displayed chord is sounding.

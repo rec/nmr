@@ -27,6 +27,7 @@ for (const [path, value, action, truename, index, nameLink, indexLink] of [
   assert.equal(app.element("#playing-score").textContent, truename);
   assert.deepEqual(app.calls.map((i) => i.action), [action, "preview_truename"]);
   assert.equal(app.calls[0].payload.value, value);
+  assert.equal(app.calls[1].payload.melody, true);
   assert.equal(app.player.plays, 0);
   assert.equal(app.timers.length, 0);
   assert.equal(app.highlights.length, 0);
@@ -327,14 +328,16 @@ test("a Clock type change keeps the delay after the current tune", async () => {
   app.elapse(3000); app.tick(); await flush();
   assert.equal(previews(), 2);
 });
-for (const mode of ["clock", "count"]) test(`Chord playback uses the expected projection in ${mode}`, async () => {
-  const app = page(`http://localhost/?mode=${mode}&type=play%3Amusic%3Achord`);
+for (const mode of ["clock", "count", "name"]) test(`the lower score uses the melody projection in ${mode} with Chord selected`, async () => {
+  const app = page(`http://localhost/?mode=${mode}&type=play%3Amusic%3Achord&value=the`);
   app.sourceTruename = "chord:the";
+  app.object = { type: "chord", value: "C4 E4" };
   await flush();
+  assert.equal(app.element("#value-display").textContent, "chord");
   const preview = app.calls.filter(i => i.action === "preview_truename").at(-1);
   assert.equal(preview.payload.value, "chord:the");
   assert.equal(preview.payload.absolute, false);
-  assert.equal(preview.payload.melody, mode === "clock");
+  assert.equal(preview.payload.melody, true);
 });
 
 test("Type changes preserve the exact count and pending requests cannot start stale music", async () => {
