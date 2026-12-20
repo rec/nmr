@@ -21,6 +21,8 @@ Clock, Count, or Name to hear the tune shown there.
 
 Click the heading to explore **Clock** or **Count**. In Count, pause on a value
 and copy **Object name** when it appears or the truename below the count.
+If the truename shows only words under a selected Type, include that type as
+a prefix.
 In Clock, click the truename to open its page.
 The score may still be playing an earlier tune.
 

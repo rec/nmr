@@ -303,7 +303,9 @@ test("Name accepts truenames and Back restores mode, type and exact index", asyn
   assert.equal(recognition.payload.type_name, "int");
   app.element("#type").value = "play:game:cards";
   app.element("#type").change(); await flush();
-  assert.ok(app.element("#typed").textContent.startsWith("cards: "));
+  assert.equal(app.element("#typed").textContent.trim(), "the");
+  assert.equal(app.calls.filter(i => i.action === "recognize").at(-1).payload.value, "cards: the");
+  assert.equal(app.url.searchParams.get("value").trim(), "cards: the");
   app.load("http://localhost/?mode=count&type=cards&index=999999999999999999999&inc=7"); await flush();
   assert.equal(app.element("#count-value").value, "999999999999999999999");
   assert.equal(app.element("#count-increment").value, "7");
@@ -379,6 +381,10 @@ for (const [path, base] of [["/", "/"], ["/nmr", "/nmr/"]]) {
     app.tick(); await flush();
     assert.equal(name.textContent, "date:or music");
     assert.equal(name.attributes.href, base + "date%3Aor+music");
+    app.element("#type").value = "real:time:date";
+    app.element("#type").change(); await flush();
+    assert.equal(name.textContent, "or music");
+    assert.equal(name.attributes.href, base + "date%3Aor+music");
   });
 }
 
@@ -390,6 +396,7 @@ test("Count shows the source truename and labels only a different object name", 
   assert.equal(app.element("#object-name-row").textContent, "");
 
   app.browsedName = "and";
+  app.sourceTruename = "cards:the";
   app.element("#type").value = "cards";
   app.element("#type").change(); await flush();
   assert.equal(app.element("#source-name").textContent, "the");

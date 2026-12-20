@@ -136,7 +136,13 @@ function finishPlayback() {
   if (retain.checked || permalink) updatePlaybackStatus();
   else clearPlayback();
 }
-function renderName() { typed.textContent = editor?.text || ""; guessed.textContent = editor?.guessed || ""; }
+function displayedTruename(name) {
+  const colon = name.lastIndexOf(":");
+  if (!type.value || colon < 0) return name;
+  const nameType = name.slice(0, colon).split(":").at(-1).toLowerCase();
+  return nameType === type.value.split(":").at(-1) ? name.slice(colon + 1).trimStart() : name;
+}
+function renderName() { typed.textContent = displayedTruename(editor?.text || ""); guessed.textContent = editor?.guessed || ""; }
 function fitValueText() {
   const text = display.container.querySelector(".value-text");
   if (!text) return;
@@ -235,7 +241,7 @@ function refresh(push = false, reading = null) {
     current = { ...result, truename: name };
     const canonical = result.browsed?.truename;
     const showObjectName = canonical && (mode === "name" || name !== canonical);
-    sourceName.textContent = name;
+    sourceName.textContent = displayedTruename(name);
     if (mode === "clock") {
       clockSnapshot = reading;
       countInput.value = result.index;

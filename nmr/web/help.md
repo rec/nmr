@@ -14,10 +14,11 @@ truename. The browser opens the resulting words in Name mode.
 
 ## Type
 
-Use the menu at the top left to choose **All types** for full names, or a specific Type for short names and objects
-of that type. Changing Type in Count preserves its number. In Name it changes
-the prefix, so the same words can identify a different object. For a pasted
-name, select All types or the matching type. Finite types wrap.
+Use the menu at the top left to choose **All types** or a specific Type.
+A selected Type supplies the prefix, so the truename field shows just the
+words. Changing Type in Count preserves its number. In Name, the same words
+can identify a different object. For a pasted name, select All types or the
+matching type. Finite types wrap.
 
 ## Count and Clock
 
@@ -59,10 +60,10 @@ Note timings and volume envelopes stay the
 same; the echo adds a short tail. Switch Evolve off for a fixed triangle-like tone.
 ## Sharing
 
-To share a fixed value from Clock, pause it and paste the truename below the
-time into Name mode to get **Object name**. In Count, copy **Object name** when
-it appears or the truename below the count. Truenames are reversible, including
-names for private phone numbers or locations. Copy the address bar to share a
+To share a fixed value from Clock, click the truename and copy the page address.
+In Count, copy **Object name** when it appears or the truename below the count.
+Include the type as a prefix if you selected a specific Type. Truenames are
+reversible, including names for private phone numbers or locations. Copy the address bar to share a
 view. Opening or reloading that link sends its query
 to the host. Conversion runs locally after the browser downloads its runtime.
 The installed CLI can decode offline.

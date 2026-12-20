@@ -411,7 +411,8 @@ changes work in Name and Count modes. Clock's object display is read-only.
 
 Clock shows the current index's truename above the date and time. Click the
 truename to open its page. In Count, copy **Object name** when it appears or
-the truename below the number. In Name, copy **Object name**.
+the truename below the number. Include the selected type as a prefix if Count
+shows only words. In Name, copy **Object name**.
 
 The score highlights notes during playback, including while muted. Selected
 types play short names, and All types plays full names. Highlighting defaults
