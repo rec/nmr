@@ -12,6 +12,7 @@ for (const [path, value, action, truename, index, nameLink, indexLink] of [
   ["/32342", "32342", "count", "be grip", "32342", "/be+grip", undefined],
   ["/nmr/the+three+film", "the three film", "recognize", "the three film", "123", undefined, "/nmr/123"],
   ["/nmr/date%3Aor+music", "date:or music", "recognize", "date:or music", "123", undefined, "/nmr/123"],
+  ["/my-worktree/date%3Aor+music", "date:or music", "recognize", "date:or music", "123", undefined, "/my-worktree/123"],
 ]) test(`the ${value} permalink shows a fixed object and plays only on request`, async () => {
   const address = `http://localhost${path}`;
   const app = page(address);
@@ -43,7 +44,7 @@ for (const [path, value, action, truename, index, nameLink, indexLink] of [
 });
 
 for (const [kind, start, end, workerAction, payload, result] of [
-  ["chess", "/nmr/chess%3Athe", "/nmr/chess%3Aof+and", "value_action",
+  ["chess", "/my-worktree/chess%3Athe", "/my-worktree/chess%3Aof+and", "value_action",
     { type_name: "chess", value: "", scope: "chess", action: "move", move: "e2e4" },
     { truename: "chess:of and" }],
   ["go", "/nmr/42", "/nmr/43", "count_action",
@@ -152,7 +153,10 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
     load(address) { url = new URL(address); listeners.popstate(); },
   };
   vm.runInNewContext(runnerSource + "\n" + source, {
-    document: { querySelector: element, querySelectorAll: () => [], createElement: () => ({}) },
+    document: {
+      get baseURI() { return new URL(/^\/nmr(?:\/|$)/.test(url.pathname) ? "/nmr/" : "./", url).href; },
+      querySelector: element, querySelectorAll: () => [], createElement: () => ({}),
+    },
     window: { location: { get href() { return url.href; } }, history: {
       replaceState(a, b, next) { if (app.rejectHistory) throw new Error("blocked"); url = new URL(next); }, pushState(a, b, next) { url = new URL(next, url); },
     }, addEventListener(event, fn) { listeners[event] = fn; } },

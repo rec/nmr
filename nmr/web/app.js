@@ -175,9 +175,7 @@ function settings() {
   return { ...presentation, time_signature: { top: scoreTop.value || "4", bottom: Number(scoreBottom.value) } };
 }
 function permalinkHref(value) {
-  const path = new URL(window.location.href).pathname;
-  const base = /^\/nmr(?:\/|$)/.test(path) ? "/nmr/" : "/";
-  return base + encodeURIComponent(value).replaceAll("%20", "+");
+  return new URL(document.baseURI).pathname + encodeURIComponent(value).replaceAll("%20", "+");
 }
 function writeURL(push = false) {
   if (permalink || (mode === "name" && rejectedName !== null)) return;
@@ -448,9 +446,10 @@ function activate(push = false) {
 }
 function readURL() {
   const url = new URL(window.location.href);
-  const segment = /^\/(?:nmr\/)?([^/]+)$/.exec(url.pathname)?.[1];
+  const base = new URL(document.baseURI).pathname;
+  const segment = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : "";
   permalink = null;
-  if (segment && segment !== "nmr" && segment !== "index.html") {
+  if (segment && !segment.includes("/") && segment !== "index.html") {
     let value = segment;
     try { value = decodeURIComponent(segment.replaceAll("+", " ")); }
     catch (error) { if (!(error instanceof URIError)) throw error; }

@@ -364,10 +364,11 @@ HTTPS server for friends. Direct `file:` loading does not support the worker and
 asset loading used here. No conversion server or account is needed.
 
 On macOS, the **nmr preview** Codex local environment builds each new worktree
-and prints its own localhost URL. Its LaunchAgent keeps serving that worktree's
-`dist/web` while you're logged in. In an existing worktree, run
+and prints a URL such as `http://127.0.0.1:8765/my-worktree/`. One LaunchAgent
+serves all registered worktrees on port 8765. In an existing worktree, run
 `uv run --frozen --no-editable python scripts/preview.py` from the repository root
-to build or refresh the preview at the same URL. Add `--stop` to remove its server.
+to build or refresh its preview. Add `--stop` to remove that worktree's preview.
+The LaunchAgent stops when the last worktree is unregistered.
 
 The page downloads pinned Pyodide 0.29.3 and its Pydantic packages. First load
 requires a connection and a WebAssembly-capable modern browser. The project,
