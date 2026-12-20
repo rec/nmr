@@ -114,7 +114,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       addEventListener(event, fn) { this[event] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
       removeAttribute(name) { delete this.attributes[name]; },
       querySelector(selector) { return selector === ".value-text" ? null : element(id + " " + selector); },
-      append() {}, querySelectorAll(selector) { return selector === "button" ? this.buttons ?? [] : []; }, replaceChildren() { this.textContent = ""; }, setCustomValidity(value) { this.validity.valid = !value; },
+      append() {}, querySelectorAll(selector) { return selector === "button:not(.play-score)" ? this.buttons ?? [] : []; }, replaceChildren() { this.textContent = ""; }, setCustomValidity(value) { this.validity.valid = !value; },
     });
     return elements.get(id);
   };
@@ -130,9 +130,10 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
     static now() { return wallTime; }
   }
   const listeners = {};
+  const players = [];
   let player;
   let hold;
-  const app = { element, calls, timers, listeners, highlights,
+  const app = { element, calls, timers, listeners, highlights, players,
     get player() { return player; },
     get url() { return url; },
     elapse(milliseconds) { wallTime += milliseconds; },
@@ -169,7 +170,11 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       return Promise.resolve(result);
     },
     ValueDisplay: class {
-      constructor(container, onAction) { this.container = container; app.playMove = onAction; }
+      constructor(container, onAction, onChord) {
+        this.container = container;
+        app.playMove = onAction;
+        app.clickChord = onChord;
+      }
       clear() { this.container.textContent = ""; this.container.inert = false; this.container.buttons = []; }
       show(value) {
         this.clear();
@@ -178,11 +183,11 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       }
     },
     TunePlayer: class {
-      constructor(onEnded) { player = this; this.onEnded = onEnded; this.plays = 0; this.playing = false; this.context = { state: "suspended", suspend() { this.state = "suspended"; return Promise.resolve(); } }; }
+      constructor(onEnded = () => {}) { player ??= this; players.push(this); this.onEnded = onEnded; this.plays = 0; this.playing = false; this.context = { state: "suspended", suspend() { this.state = "suspended"; return Promise.resolve(); } }; }
       unlock() { this.context.state = "running"; return Promise.resolve(); }
       setVolume(value) { this.volume = value; }
       setEvolution(value) { this.evolving = value; }
-      play() { this.onEnded(); this.playing = true; this.plays++; }
+      play(events) { this.onEnded(); this.playing = true; this.plays++; this.events = events; }
       finish() { this.playing = false; this.onEnded(); }
       stop() { this.finish(); }
     },
@@ -201,6 +206,30 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   });
   return app;
 }
+
+test("clicking the Clock chord plays it while the tune keeps playing", async () => {
+  const app = page("http://localhost/?mode=clock");
+  await app.player.unlock();
+  await flush();
+  assert.equal(app.player.playing, true);
+  const score = app.element("#playing-score").textContent;
+  const events = [
+    { pitch: 60, onset: 0, duration: 1 / 3, gain: 0.5 },
+    { pitch: 64, onset: 0, duration: 1 / 3, gain: 0.5 },
+  ];
+
+  await app.clickChord(events);
+  const [tune, chord] = app.players;
+  assert.equal(chord.events, events);
+  assert.equal(chord.playing, true);
+  assert.equal(tune.playing, true);
+  assert.equal(tune.plays, 1);
+  assert.equal(app.element("#playing-score").textContent, score);
+  chord.finish();
+  await flush();
+  assert.equal(tune.playing, true);
+  assert.equal(app.element("#playback-status").textContent, "Playing");
+});
 
 test("the one-second timer only runs in an active Clock", async () => {
   const app = page("http://localhost/?mode=name"); await flush();

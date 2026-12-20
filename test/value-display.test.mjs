@@ -36,7 +36,8 @@ function display(check) {
   try {
     const root = new Element("section");
     const actions = [];
-    check(new ValueDisplay(root, (i) => actions.push(i)), root, actions);
+    const chords = [];
+    check(new ValueDisplay(root, (i) => actions.push(i), (i) => chords.push(i)), root, actions, chords);
   } finally { globalThis.document = previous; }
 }
 
@@ -90,6 +91,14 @@ test("Color displays a swatch beside its exact hex value", () => display((view, 
   const [swatch, label] = root.children[0].children;
   assert.equal(swatch.style.backgroundColor, "#aabbcc");
   assert.equal(label.textContent, "#aabbcc");
+}));
+
+test("a chord is clickable even if its notation is unavailable", () => display((view, root, actions, chords) => {
+  const playback = [{ pitch: 60, onset: 0, duration: 0.5 }, { pitch: 67, onset: 0, duration: 0.5 }];
+  view.show({ kind: "chord", value: "C4 G4", score_error: "Notation unavailable", playback });
+  root.all().find((i) => i.attributes["aria-label"] === "Play chord").click();
+  assert.deepEqual(chords, [playback]);
+  assert.deepEqual(actions, []);
 }));
 
 test("text displays quote strings and disappear when there is no decoded object", () => display((view, root) => {

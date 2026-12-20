@@ -75,6 +75,7 @@ def test_chord_preview_plays_together_and_preserves_full_index_projection() -> N
         bridge.preview_truename(json.dumps({"value": encoded.truename}))
     )
     assert counted["display"]["score"] == preview["score"]
+    assert counted["display"]["playback"] == preview["playback"]
     assert preview["score"]["measures"][0][0]["pitches"] == [60, 64, 67]
     assert [i["pitch"] for i in preview["playback"]] == [60, 64, 67]
     assert all(i["onset"] == 0 and i["duration"] == 0.5 for i in preview["playback"])

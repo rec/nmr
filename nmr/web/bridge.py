@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from nmr import recognition
 from nmr.nmr import Nmr, unmark_truename
-from nmr.types.chord import Chord, parse_pitches
+from nmr.types.chord import Chord
 from nmr.types.integer import parse_integer
 from nmr.types.tune import Tune, playback_seconds, validate_pitches
 from nmr.web.music_notation import TimeSignature, score_events
@@ -55,11 +55,14 @@ class DisplayRequest(BaseModel, frozen=True):
     value: str
     type_name: str = ""
     root: int = 53
+    bpm: int = 120
     position: Literal["start", "middle", "end"] = "middle"
     time_signature: TimeSignature = TimeSignature()
 
     def display(self, kind: str, value: str) -> dict[str, object]:
-        return display_value(kind, value, self.time_signature, self.root, self.position)
+        return display_value(
+            kind, value, self.time_signature, self.root, self.position, self.bpm
+        )
 
 
 class RecognitionRequest(DisplayRequest, frozen=True):
@@ -277,30 +280,9 @@ def preview_truename(request_json: str) -> str:
     prefix = request.value.rpartition(":")[0].rsplit(":", 1)[-1].casefold()
     if not request.absolute and not request.melody and prefix == Chord.label:
         value = Chord.index_to_str(index)
-        pitches = parse_pitches(value)
-        display = display_value("chord", value, request.time_signature)
-        result: dict[str, object] = {"value": value}
-        if "score" in display:
-            result["score"] = display["score"]
-        else:
-            result["score_error"] = display["error"]
-        if not 20 <= request.bpm <= 400:
-            result["playback_error"] = "Choose a playback tempo from 20 to 400 BPM"
-        elif pitches[0] < 0 or pitches[-1] > 127:
-            result["playback_error"] = (
-                "Chord pitches are outside the MIDI preview range (0–127)"
-            )
-        else:
-            result["playback"] = [
-                {
-                    "pitch": i,
-                    "onset": 0,
-                    "duration": 60 / request.bpm,
-                    "gain": 1 / len(pitches),
-                }
-                for i in pitches
-            ]
-        return json.dumps(result)
+        return json.dumps(
+            display_value("chord", value, request.time_signature, bpm=request.bpm)
+        )
     tune = Tune.from_index(index)
     return json.dumps(
         render_tune(

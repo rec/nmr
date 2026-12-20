@@ -297,7 +297,8 @@ revision to recover an older chord truename.
 
 In Count and Name, select Chord to hear all notes sound together for one beat
 at their normalized register. In Clock, Chord shows the decoded chord and
-plays the melody for its index in the lower score. All types uses the full
+plays the melody for its index in the lower score. Click any displayed chord
+to hear it alongside the current tune. All types uses the full
 index for playback. Voicings outside the MIDI preview range can still be
 encoded and decoded.
 

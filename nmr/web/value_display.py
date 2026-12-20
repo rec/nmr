@@ -25,6 +25,7 @@ def display_value(
     meter: TimeSignature,
     root: int = 53,
     position: Literal["start", "middle", "end"] = "middle",
+    bpm: int = 120,
 ) -> dict[str, object]:
     if kind == "tune":
         try:
@@ -33,14 +34,7 @@ def display_value(
             return {"kind": kind, "error": str(error)}
         return {"kind": kind, "score": score}
     if kind == "chord":
-        try:
-            return {
-                "kind": "chord",
-                "value": value,
-                "score": chord_score(parse_pitches(value), meter),
-            }
-        except ValueError as error:
-            return {"kind": "chord", "value": value, "error": str(error)}
+        return chord_display(value, meter, bpm)
     if kind == "chess":
         board = chess.Board()
         for token in value.split():
@@ -82,6 +76,30 @@ def display_value(
         latitude, longitude = (float(i) for i in value.split(","))
         return {"kind": kind, "latitude": latitude, "longitude": longitude}
     return {"kind": "text", "type": kind, "value": value}
+
+
+def chord_display(value: str, meter: TimeSignature, bpm: int) -> dict[str, object]:
+    result: dict[str, object] = {"kind": "chord", "value": value}
+    try:
+        pitches = parse_pitches(value)
+    except ValueError as error:
+        return {**result, "score_error": str(error), "playback_error": str(error)}
+    try:
+        result["score"] = chord_score(pitches, meter)
+    except ValueError as error:
+        result["score_error"] = str(error)
+    if not 20 <= bpm <= 400:
+        result["playback_error"] = "Choose a playback tempo from 20 to 400 BPM"
+    elif pitches[0] < 0 or pitches[-1] > 127:
+        result["playback_error"] = (
+            "Chord pitches are outside the MIDI preview range (0–127)"
+        )
+    else:
+        result["playback"] = [
+            {"pitch": i, "onset": 0, "duration": 60 / bpm, "gain": 1 / len(pitches)}
+            for i in pitches
+        ]
+    return result
 
 
 def change_value(kind: str, value: str, request: ValueAction) -> str:

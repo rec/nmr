@@ -43,7 +43,8 @@ and the score highlights notes while muted. In Count and Name, the music area
 also shows the tune's name and playback status.
 A wrapped object's canonical name can differ from the name used for music.
 In Clock with Chord selected, the object shows the chord and the lower score
-shows the melody that plays. Changing mode or Type lets the current tune finish.
+shows the melody that plays. Click a chord to hear it over the current tune.
+Changing mode or Type lets the current tune finish.
 Choose **Skip current tune**
 in Settings to end a long phrase, including a silent preview. Unmuting during
 a silent preview enables sound for the next tune. Keep last played music controls

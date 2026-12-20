@@ -2,9 +2,10 @@ import { describeObject } from "./description.mjs";
 import { drawScore } from "./music-notation.mjs";
 
 export class ValueDisplay {
-  constructor(container, onAction) {
+  constructor(container, onAction, onChord) {
     this.container = container;
     this.onAction = onAction;
+    this.onChord = onChord;
     this.worldMap = null;
     this.marker = null;
   }
@@ -26,8 +27,17 @@ export class ValueDisplay {
     else if (value.kind === "cards") this.cards(value);
     else if (value.kind === "color") this.color(value.value);
     else if (value.kind === "tune" || value.kind === "chord") {
-      if (value.error) this.container.append(node("p", value.value ? `${value.value} · ${value.error}` : value.error));
+      const error = value.score_error || value.error;
+      if (error) this.container.append(node("p", value.value ? `${value.value} · ${error}` : error));
       else drawScore(this.container, value.score);
+      if (value.kind === "chord" && value.playback) {
+        const button = node("button", "", "play-score");
+        button.type = "button";
+        button.setAttribute("aria-label", "Play chord");
+        button.title = "Play chord";
+        button.addEventListener("click", () => this.onChord(value.playback));
+        this.container.append(button);
+      }
     } else {
       const singleLine = value.type === "datetime" || value.type === "uuid";
       this.container.append(node("pre", describeObject(value), singleLine ? "value-text single-line" : "value-text"));
