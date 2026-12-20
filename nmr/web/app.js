@@ -26,6 +26,7 @@ const sound = document.querySelector("#sound-toggle");
 const pause = document.querySelector("#pause-toggle");
 const increment = document.querySelector("#count-increment");
 const delay = document.querySelector("#playback-delay");
+const replayFadeInput = document.querySelector("#replay-fade");
 const timeOnly = document.querySelector("#clock-time-only");
 const displayUTC = document.querySelector("#clock-display-utc");
 const retain = document.querySelector("#retain-playback");
@@ -46,6 +47,7 @@ let clockSnapshot = null;
 let resumeAtMs = null;
 let nextPhraseEpochSecond = null;
 let playbackDelay = Number(delay.value) * 1000;
+let replayFade = Number(replayFadeInput.value) / 1000;
 let mode = "clock";
 let permalink = null;
 let editor;
@@ -400,7 +402,7 @@ async function replayTune() {
   replayPending = true;
   try {
     const previous = playback;
-    stopTune();
+    stopTune(replayFade);
     await player.unlock();
     await previous;
     if (revision !== selection) return;
@@ -512,11 +514,11 @@ sound.addEventListener("click", () => {
   if (!muted && !(paused && mode !== "name") && resumeAtMs === null) player.unlock().then(updatePlaybackStatus).catch(report);
   updatePlaybackStatus();
 });
-function stopTune() {
+function stopTune(fade = 0) {
   silentWait?.finish();
-  if (player?.playing) player.stop();
+  if (player?.playing) player.stop(fade);
 }
-document.querySelector("#skip-phrase").addEventListener("click", stopTune);
+document.querySelector("#skip-phrase").addEventListener("click", () => stopTune());
 playTuneButton.addEventListener("click", () => replayTune().catch(report));
 window.addEventListener("pagehide", (event) => {
   if (!event.persisted) {
@@ -604,6 +606,9 @@ nameField.addEventListener("paste", (event) => {
 });
 delay.addEventListener("change", () => {
   if (delay.validity.valid) playbackDelay = Number(delay.value) * 1000;
+});
+replayFadeInput.addEventListener("change", () => {
+  if (replayFadeInput.validity.valid) replayFade = Number(replayFadeInput.value) / 1000;
 });
 for (const input of [scoreTop, scoreBottom, timeOnly, displayUTC]) input.addEventListener("change", () => {
   if (scoreTop.validity.valid) refresh();

@@ -425,6 +425,8 @@ types play short names, and All types plays full names. Highlighting defaults
 to orange.
 The current tune finishes when mode or Type changes. The speaker button starts
 muted and toggles sound without stopping Count or Clock progression.
+Clicking the tune score again fades out the old playback as it restarts.
+**Replay fade (ms)** in Settings defaults to 30. Set it to 0 for an immediate stop.
 Keep last played music in Settings is enabled by default; disabling it
 clears the name and score at playback end while reserving their space.
 

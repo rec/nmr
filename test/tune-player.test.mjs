@@ -72,6 +72,30 @@ test("late voice endings cannot complete a stopped player twice", async () => {
   assert.equal(master.value, before);
 });
 
+test("a replay fades sounding notes, cancels future notes and leaves earlier endings intact", () => {
+  const { player } = synth();
+  player.play([
+    { pitch: 60, onset: 0, duration: 1, gain: 0.5 },
+    { pitch: 64, onset: 0, duration: 0.51 },
+    { pitch: 67, onset: 0.75, duration: 1 },
+  ]);
+  const previous = voices(player);
+  const now = 10.55;
+  player.context.currentTime = now;
+  player.stop(0.03);
+  player.play([{ pitch: 72, onset: 0, duration: 0.5 }]);
+  for (const voice of previous.slice(0, 3)) {
+    assert.equal(voice.stopped, now + 0.03);
+    assert.deepEqual(voice.connections[0].gain.events.slice(-3), [
+      ["cancel", now], ["set", 0.5, now], ["ramp", 0, now + 0.03],
+    ]);
+  }
+  for (const voice of previous.slice(3, 6)) assert.equal(voice.stopped, 10.05 + 0.51);
+  for (const voice of previous.slice(6)) assert.equal(voice.stopped, undefined);
+  for (const voice of previous) voice.onended();
+  assert.equal(player.playing, true);
+});
+
 test("playback positions follow the audio clock through rests and clear on stop or completion", () => {
   const positions = [];
   const { player, frames } = synth((seconds) => positions.push(seconds));

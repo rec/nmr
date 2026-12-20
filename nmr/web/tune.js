@@ -97,7 +97,7 @@ export class TunePlayer {
       oscillator.connect(amount).connect(parameter);
       oscillator.start();
     }
-    this.voices = new Set();
+    this.voices = new Map();
     return master;
   }
   dispose() {
@@ -127,13 +127,25 @@ export class TunePlayer {
   get playing() {
     return this.voices.size > 0;
   }
-  stop() {
+  stop(fade = 0) {
     cancelAnimationFrame(this.animation);
     this.onPosition?.(null);
     if (!this.playing) return;
     const stopped = [...this.voices];
     this.voices.clear();
-    for (const voice of stopped) voice.stop();
+    const now = this.context.currentTime;
+    const fadeEnd = now + fade;
+    for (const [voice, { gain, onset, end, edge, peak }] of stopped) {
+      if (!fade || onset >= now) {
+        voice.stop();
+      } else if (fadeEnd < end) {
+        const level = peak * Math.min(1, (now - onset) / edge, (end - now) / edge);
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(level, now);
+        gain.linearRampToValueAtTime(0, fadeEnd);
+        voice.stop(fadeEnd);
+      }
+    }
     this.onEnded();
   }
   play(events) {
@@ -173,7 +185,7 @@ export class TunePlayer {
         };
         voice.start(onset);
         voice.stop(end);
-        this.voices.add(voice);
+        this.voices.set(voice, { gain: gain.gain, onset, end, edge, peak });
       }
     }
   }

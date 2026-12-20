@@ -108,7 +108,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   const elements = new Map();
   const element = (id) => {
     if (!elements.has(id)) elements.set(id, {
-      value: id === "#count-increment" ? "1" : id === "#score-top" || id === "#score-bottom" ? "4" : id === "#playback-delay" ? "2" : "",
+      value: id === "#count-increment" ? "1" : id === "#score-top" || id === "#score-bottom" ? "4" : id === "#playback-delay" ? "2" : id === "#replay-fade" ? "30" : "",
       checked: ["#retain-playback", "#evolve"].includes(id), textContent: "", dataset: {}, validity: { valid: true }, style: { setProperty() {} },
       attributes: {},
       addEventListener(event, fn) { this[event] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
@@ -189,7 +189,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       setEvolution(value) { this.evolving = value; }
       play(events) { this.onEnded(); this.playing = true; this.plays++; this.events = events; }
       finish() { this.playing = false; this.onEnded(); }
-      stop() { this.finish(); }
+      stop(fade = 0) { this.fade = fade; this.finish(); }
     },
     drawScore(container, value) { container.textContent = value.value; },
     highlightScore(container, seconds) { highlights.push(seconds); },
@@ -206,6 +206,25 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   });
   return app;
 }
+
+test("replaying a tune uses the configurable fade on the previous playback", async () => {
+  const app = page("http://localhost/?mode=clock");
+  await app.player.unlock();
+  await flush();
+  const click = () => app.element("#play-tune").click();
+  await click(); await flush();
+  assert.equal(app.player.fade, 0.03);
+  assert.equal(app.player.plays, 2);
+
+  const fade = app.element("#replay-fade");
+  for (const milliseconds of [75, 0]) {
+    fade.value = String(milliseconds);
+    fade.change();
+    await click(); await flush();
+    assert.equal(app.player.fade, milliseconds / 1000);
+    assert.equal(app.player.playing, true);
+  }
+});
 
 test("clicking the Clock chord plays it while the tune keeps playing", async () => {
   const app = page("http://localhost/?mode=clock");
