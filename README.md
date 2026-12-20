@@ -277,8 +277,8 @@ Count, or Clock.
 
 ```sh
 nmr --operation encode --type chord --value 'G3 C3 E3'
-# chord:adult
-nmr --value 'chord:adult'
+# chord:list
+nmr --value 'chord:list'
 # C4 E4 G4
 ```
 
@@ -288,10 +288,12 @@ entry order and merges identical pitches. It preserves inversions and octave
 doublings. A whole-chord octave shift places the exact median of the pitches
 in the range from C4 inclusive to C5 exclusive.
 
-Each voice beyond the first two adds two units of complexity. Every complete
-extra octave of spacing between adjacent pitches adds one. Within a group
-of equally spaced octave bands, the interval choices follow the circle of
-fourths in alternating directions. The codec accepts costs through 8,192.
+Each voice beyond the first two adds two units of complexity. Gaps of up to
+five semitones are free. Each semitone beyond five adds one, so an octave
+gap costs seven. Within a cost, bass pitch classes and the free gaps follow
+the circle of fourths. The codec accepts costs through 8,192.
+This spacing rule changed the chord truename mapping. Use the original nmr
+revision to recover an older chord truename.
 
 In the browser, select Chord to hear all notes sound together for one beat
 at their normalized register. The score shows the same pitches. Voicings

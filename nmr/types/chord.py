@@ -1,8 +1,9 @@
 """Rank octave-equivalent voicings by voice count, spacing and fourths."""
 
 import re
-from itertools import accumulate, pairwise
-from math import comb
+from bisect import bisect_right
+from collections.abc import Iterator
+from itertools import accumulate, islice, pairwise
 
 from ..type_name import TypeNamer
 
@@ -14,82 +15,29 @@ class Chord(TypeNamer):
     @staticmethod
     def str_to_index(value: str) -> int:
         pitches = parse_pitches(value)
-        voices = len(pitches)
-        bands = []
-        digits = [FOURTHS.index(pitches[0] % 12)]
-        for low, high in pairwise(pitches):
-            band, residue = divmod(high - low - 1, 12)
-            bands.append(band)
-            digits.append(GAPS.index(residue + 1))
-        octaves = sum(bands)
-        cost = 2 * (voices - 2) + octaves
+        gaps = [high - low for low, high in pairwise(pitches)]
+        cost = VOICE_COST * (len(gaps) - 1) + sum(gap_cost(i) for i in gaps)
         if cost > MAX_COST:
             raise ValueError("Chord exceeds the enumeration work limit")
 
-        index = preceding_layers(cost)
-        for size in range(cost // 2 + 2, voices, -1):
-            index += voice_block(cost, size)
-        band_rank = 0
-        for remaining, band in zip(range(voices - 1, 1, -1), bands[:-1], strict=True):
-            band_rank += skipped_bands(octaves, remaining, band)
-            octaves -= band
-
-        reflected = 0
-        block = 1
-        for digit in reversed(digits):
-            if digit % 2:
-                reflected = block - 1 - reflected
-            reflected += digit * block
-            block *= 12
-        return index + band_rank * block + reflected
+        start, block, totals = next(islice(chord_layers(), cost, None))
+        bass = FOURTHS.index(pitches[0] % 12)
+        rank = rank_gaps(gaps, totals)
+        return start + bass * block + reflect(rank, block, bass)
 
     @staticmethod
     def index_to_str(index: int, browse: bool = False) -> str:
         if index < 0:
             raise ValueError("Expected a nonnegative index")
-        if index >= preceding_layers(MAX_COST + 1):
-            raise ValueError("Chord exceeds the enumeration work limit")
-        low, high = 0, min(index.bit_length() + 1, MAX_COST + 1)
-        while high - low > 1:
-            middle = (low + high) // 2
-            if preceding_layers(middle) <= index:
-                low = middle
-            else:
-                high = middle
-        cost = low
-        index -= preceding_layers(cost)
-        for voices in range(cost // 2 + 2, 1, -1):
-            size = voice_block(cost, voices)
-            if index < size:
+        for cost, (start, block, totals) in enumerate(chord_layers()):
+            if index < start + 12 * block:
+                bass, rank = divmod(index - start, block)
+                gaps = unrank_gaps(reflect(rank, block, bass), cost, totals)
                 break
-            index -= size
-
-        block = 12**voices
-        band_rank, reflected = divmod(index, block)
-        octaves = cost - 2 * (voices - 2)
-        bands = []
-        for remaining in range(voices - 1, 1, -1):
-            low, high = 0, octaves + 1
-            while high - low > 1:
-                middle = (low + high) // 2
-                if skipped_bands(octaves, remaining, middle) <= band_rank:
-                    low = middle
-                else:
-                    high = middle
-            band_rank -= skipped_bands(octaves, remaining, low)
-            bands.append(low)
-            octaves -= low
-        bands.append(octaves)
-
-        digits = []
-        for _ in range(voices):
-            block //= 12
-            digit, reflected = divmod(reflected, block)
-            if digit % 2:
-                reflected = block - 1 - reflected
-            digits.append(digit)
-        gaps = [12 * i + GAPS[j] for i, j in zip(bands, digits[1:], strict=True)]
-        pitches = list(accumulate(gaps, initial=FOURTHS[digits[0]]))
+        else:
+            raise ValueError("Chord exceeds the enumeration work limit")
+        pitches = list(accumulate(gaps, initial=FOURTHS[bass]))
+        voices = len(pitches)
         median_twice = pitches[(voices - 1) // 2] + pitches[voices // 2]
         shift = -12 * ((median_twice - 120) // 24)
         return " ".join(
@@ -111,28 +59,83 @@ def parse_pitches(value: str) -> list[int]:
     return sorted(pitches)
 
 
-def preceding_layers(cost: int) -> int:
-    # The layer series is 144 / (1 - z - 12*z²), with roots 4 and -3
-    # for its coefficient recurrence. Sum their geometric series.
-    positive = (4 ** (cost + 1) - 4) // 3
-    negative = (3 * (1 - (-3) ** cost)) // 4
-    return 144 * (positive + negative) // 7
+def chord_layers() -> Iterator[tuple[int, int, list[int]]]:
+    # totals[c] counts optional suffixes of cost <= c. A suffix is empty
+    # or starts with an extra voice followed by one mandatory gap and a suffix.
+    # Hence a mandatory gap and its suffix give the increment at cost c + 2.
+    totals = [1] * VOICE_COST
+    start = 0
+    for cost in range(MAX_COST + 1):
+        previous = totals[cost - 1] if cost else 0
+        block = FREE_GAP * (totals[cost] - previous) + previous
+        yield start, block, totals
+        totals.append(totals[-1] + block)
+        start += 12 * block
 
 
-def voice_block(cost: int, voices: int) -> int:
-    octaves = cost - 2 * (voices - 2)
-    return comb(octaves + voices - 2, voices - 2) * 12**voices
+def rank_gaps(gaps: list[int], totals: list[int]) -> int:
+    rank = remaining = 0
+    for gap in reversed(gaps):
+        block = suffix_count(totals, remaining)
+        cost = remaining + gap_cost(gap)
+        if gap <= FREE_GAP:
+            digit = CLOSE_GAPS.index(gap)
+            skipped = digit * block
+        else:
+            digit = gap - 1
+            skipped = (
+                FREE_GAP * suffix_count(totals, cost)
+                + totals[cost - 1]
+                - totals[remaining]
+            )
+        rank = skipped + reflect(rank, block, digit)
+        remaining = cost + VOICE_COST
+    return rank
 
 
-def skipped_bands(octaves: int, gaps: int, first: int) -> int:
-    return comb(octaves + gaps - 1, gaps - 1) - comb(
-        octaves - first + gaps - 1, gaps - 1
-    )
+def unrank_gaps(rank: int, cost: int, totals: list[int]) -> list[int]:
+    gaps = []
+    while True:
+        block = suffix_count(totals, cost)
+        close = FREE_GAP * block
+        if rank < close:
+            digit, rank = divmod(rank, block)
+            gap = CLOSE_GAPS[digit]
+        else:
+            # Wide gaps are ordered by width, leaving successively less
+            # cost for the suffix. Search the cumulative suffix counts.
+            rank -= close
+            end = totals[cost - 1]
+            remaining = bisect_right(totals, end - 1 - rank, hi=cost)
+            rank -= end - totals[remaining]
+            gap = FREE_GAP + cost - remaining
+            digit = gap - 1
+            cost = remaining
+            block = suffix_count(totals, cost)
+        gaps.append(gap)
+        if cost == 0:
+            return gaps
+        rank = reflect(rank, block, digit)
+        cost -= VOICE_COST
+
+
+def suffix_count(totals: list[int], cost: int) -> int:
+    return totals[cost] - totals[cost - 1] if cost else 1
+
+
+def gap_cost(gap: int) -> int:
+    return max(0, gap - FREE_GAP)
+
+
+def reflect(rank: int, block: int, digit: int) -> int:
+    return block - 1 - rank if digit % 2 else rank
 
 
 MAX_COST = 8192
+VOICE_COST = 2
+FREE_GAP = 5
 PITCH = r"([A-Ga-g])([#b♯♭]?)(-?[0-9]+)"
 NATURALS = dict(zip("CDEFGAB", (0, 2, 4, 5, 7, 9, 11), strict=True))
 FOURTHS = tuple(5 * i % 12 for i in range(12))
-GAPS = (*FOURTHS[1:], 12)
+CLOSE_GAPS = tuple(i for i in FOURTHS if 0 < i <= FREE_GAP)
 PITCH_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")

@@ -29,14 +29,27 @@ def test_chord_rejects_invalid_pitch_lists(value: str) -> None:
         Chord.str_to_index(value)
 
 
-def test_chord_has_dense_inverse_through_the_first_triad_layer() -> None:
+def test_chord_has_dense_inverse_across_dyads_and_larger_voicings() -> None:
     assert Chord.index_to_str(0) == "C4 F4"
-    assert Chord.index_to_str(1) == "C4 A#4"
-    assert Chord.index_to_str(288) == "C4 F4 A#4"
-    assert Chord.index_to_str(299) == "C4 F4 F5"
-    assert Chord.index_to_str(300) == "C4 A#4 A#5"
-    for i in range(2160):
+    assert Chord.index_to_str(1) == "C4 D#4"
+    assert Chord.index_to_str(60) == "C4 F#4"
+    assert Chord.index_to_str(72) == "C4 F4 A#4"
+    for i in range(4096):
         assert Chord.str_to_index(Chord.index_to_str(i)) == i
+
+
+def test_compact_voicings_precede_wide_voicings() -> None:
+    ranks = [
+        Chord.str_to_index(i)
+        for i in (
+            "C4 E4 G4",
+            "C4 E4 G4 A#4",
+            "C4 C5",
+            "C4 C#5",
+            "E3 C4 C5 C7",
+        )
+    ]
+    assert ranks == sorted(set(ranks))
 
 
 @pytest.mark.parametrize("index", [2160, 6300, 10**100, 2**1000 + 123])

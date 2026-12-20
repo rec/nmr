@@ -13,14 +13,14 @@
       "input": "G3 C3 E3",
       "value": "C4 E4 G4",
       "scope": null,
-      "truename": "chord:adult"
+      "truename": "chord:list"
     },
     {
       "type": "chord",
       "input": "C4 E4 G4",
       "value": "C4 E4 G4",
       "scope": "",
-      "truename": "i forge"
+      "truename": "and trail"
     },
     {
       "type": "color",
