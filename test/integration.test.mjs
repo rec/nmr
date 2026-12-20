@@ -114,7 +114,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       addEventListener(event, fn) { this[event] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
       removeAttribute(name) { delete this.attributes[name]; },
       querySelector(selector) { return selector === ".value-text" ? null : element(id + " " + selector); },
-      append() {}, querySelectorAll(selector) { return selector === "button:not(.play-score)" ? this.buttons ?? [] : []; }, replaceChildren() { this.textContent = ""; }, setCustomValidity(value) { this.validity.valid = !value; },
+      append() {}, querySelectorAll(selector) { return selector === "button:not(.play-score)" ? this.buttons ?? [] : []; }, replaceChildren() { this.textContent = ""; }, setCustomValidity(value) { this.validity.valid = !value; }, setPointerCapture(id) { this.capturedPointer = id; },
     });
     return elements.get(id);
   };
@@ -187,7 +187,8 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       unlock() { this.context.state = "running"; return Promise.resolve(); }
       setVolume(value) { this.volume = value; }
       setEvolution(value) { this.evolving = value; }
-      play(events) { this.onEnded(); this.playing = true; this.plays++; this.events = events; }
+      play(events, options) { this.onEnded(); this.playing = true; this.plays++; this.events = events; this.held = options?.held; }
+      release() { this.released = true; }
       finish() { this.playing = false; this.onEnded(); }
       stop(fade = 0) { this.fade = fade; this.finish(); }
     },
@@ -226,7 +227,7 @@ test("replaying a tune uses the configurable fade on the previous playback", asy
   }
 });
 
-test("clicking the Clock chord plays it while the tune keeps playing", async () => {
+test("pressing the Clock chord plays it independently until the matching release", async () => {
   const app = page("http://localhost/?mode=clock");
   await app.player.unlock();
   await flush();
@@ -237,13 +238,23 @@ test("clicking the Clock chord plays it while the tune keeps playing", async () 
     { pitch: 64, onset: 0, duration: 1 / 3, gain: 0.5 },
   ];
 
-  await app.clickChord(events);
+  app.clickChord(events, { type: "pointerdown", pointerId: 7, button: 0 });
+  await flush();
   const [tune, chord] = app.players;
   assert.equal(chord.events, events);
   assert.equal(chord.playing, true);
+  assert.equal(chord.held, true);
+  assert.equal(chord.released, undefined);
+  assert.equal(app.element("#workspace").capturedPointer, 7);
   assert.equal(tune.playing, true);
   assert.equal(tune.plays, 1);
   assert.equal(app.element("#playing-score").textContent, score);
+  app.listeners.pointerup({ type: "pointerup", pointerId: 8 });
+  assert.equal(chord.released, undefined);
+  app.listeners.pointerup({ type: "pointerup", pointerId: 7 });
+  assert.equal(chord.released, true);
+  app.clickChord(events, { type: "click", detail: 1 });
+  assert.equal(chord.plays, 1);
   chord.finish();
   await flush();
   assert.equal(tune.playing, true);

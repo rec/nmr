@@ -24,7 +24,7 @@ class Element {
   setAttribute(name, value) { this.attributes[name] = String(value); }
   addEventListener(name, callback) { this.events[name] = callback; }
   all() { return [this, ...this.children.flatMap((i) => i.all())]; }
-  click() { assert.ok(!this.disabled); this.events.click(); }
+  click() { assert.ok(!this.disabled); this.events.click({ type: "click", detail: 0 }); }
 }
 
 function display(check) {

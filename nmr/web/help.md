@@ -43,7 +43,8 @@ and the score highlights notes while muted. In Count and Name, the music area
 also shows the tune's name and playback status.
 A wrapped object's canonical name can differ from the name used for music.
 In Clock with Chord selected, the object shows the chord and the lower score
-shows the melody that plays. Click a chord to hear it over the current tune.
+shows the melody that plays. Press a chord to hear it over the current tune.
+It sounds for at least one beat and sustains while held.
 Changing mode or Type lets the current tune finish.
 Clicking the tune score again fades out the current playback as it restarts.
 Replay fade in Settings defaults to 30 ms. Set it to 0 for an immediate stop.

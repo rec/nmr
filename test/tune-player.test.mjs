@@ -96,6 +96,30 @@ test("a replay fades sounding notes, cancels future notes and leaves earlier end
   assert.equal(player.playing, true);
 });
 
+test("a pressed chord starts immediately and releases after at least its full beat", () => {
+  const { player } = synth();
+  const chord = [{ pitch: 60, onset: 0, duration: 0.5 }, { pitch: 67, onset: 0, duration: 0.5 }];
+  for (const heldFor of [0.1, 0.75]) {
+    player.context.currentTime = 10;
+    player.play(chord, { held: true });
+    const active = voices(player).slice(-6);
+    for (const voice of active) {
+      assert.equal(voice.started, 10);
+      assert.equal(voice.stopped, undefined);
+    }
+    player.context.currentTime += heldFor;
+    player.release();
+    const end = Math.max(10.5, 10 + heldFor + 0.005);
+    for (const voice of active) {
+      assert.equal(voice.stopped, end);
+      assert.deepEqual(voice.connections[0].gain.events.slice(-2), [
+        ["set", 1, end - 0.005], ["ramp", 0, end],
+      ]);
+      voice.onended();
+    }
+  }
+});
+
 test("playback positions follow the audio clock through rests and clear on stop or completion", () => {
   const positions = [];
   const { player, frames } = synth((seconds) => positions.push(seconds));

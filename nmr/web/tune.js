@@ -148,9 +148,9 @@ export class TunePlayer {
     }
     this.onEnded();
   }
-  play(events) {
+  play(events, { held = false } = {}) {
     this.stop();
-    const start = this.context.currentTime + 0.05;
+    const start = this.context.currentTime + (held ? 0 : 0.05);
     if (this.onPosition && events.length) {
       const update = () => {
         this.onPosition(this.context.currentTime - start);
@@ -164,15 +164,14 @@ export class TunePlayer {
         const voice = this.context.createOscillator();
         const gain = this.context.createGain();
         const onset = start + event.onset;
-        const end = onset + event.duration;
+        const minimumEnd = onset + event.duration;
+        const end = held ? Infinity : minimumEnd;
         const edge = Math.min(0.005, event.duration / 4);
         voice.setPeriodicWave(this.waves[index]);
         voice.frequency.value = 440 * 2 ** ((event.pitch - 69) / 12);
         gain.gain.setValueAtTime(0, onset);
         const peak = event.gain ?? 1;
         gain.gain.linearRampToValueAtTime(peak, onset + edge);
-        gain.gain.setValueAtTime(peak, end - edge);
-        gain.gain.linearRampToValueAtTime(0, end);
         voice.connect(gain).connect(input);
         voice.onended = () => {
           voice.disconnect();
@@ -184,9 +183,24 @@ export class TunePlayer {
           }
         };
         voice.start(onset);
-        voice.stop(end);
-        this.voices.set(voice, { gain: gain.gain, onset, end, edge, peak });
+        const note = { gain: gain.gain, onset, end, edge, peak, minimumEnd };
+        if (!held) endNote(voice, note);
+        this.voices.set(voice, note);
       }
     }
   }
+  release() {
+    const now = this.context.currentTime;
+    for (const [voice, note] of this.voices) {
+      if (note.end !== Infinity) continue;
+      note.end = Math.max(note.minimumEnd, now + note.edge);
+      endNote(voice, note);
+    }
+  }
+}
+
+function endNote(voice, { gain, end, edge, peak }) {
+  gain.setValueAtTime(peak, end - edge);
+  gain.linearRampToValueAtTime(0, end);
+  voice.stop(end);
 }

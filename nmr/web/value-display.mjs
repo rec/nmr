@@ -35,7 +35,9 @@ export class ValueDisplay {
         button.type = "button";
         button.setAttribute("aria-label", "Play chord");
         button.title = "Play chord";
-        button.addEventListener("click", () => this.onChord(value.playback));
+        for (const type of ["pointerdown", "keydown", "click"]) {
+          button.addEventListener(type, (event) => this.onChord(value.playback, event));
+        }
         this.container.append(button);
       }
     } else {
