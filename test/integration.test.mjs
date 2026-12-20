@@ -219,38 +219,14 @@ test("a Clock type change keeps the delay after the current tune", async () => {
   app.elapse(3000); app.tick(); await flush();
   assert.equal(previews(), 2);
 });
-test("switching Clock into or out of Chord clears the previous playback", async () => {
-  const app = page("http://localhost/?mode=clock");
-  await flush();
-  const type = app.element("#type");
-  const score = app.element("#playing-score");
-  const previous = app.timers.find(i => i.name === "finish");
-  assert.equal(score.textContent, "the");
-
-  type.value = "play:music:chord";
+for (const mode of ["clock", "count"]) test(`Chord playback uses the expected projection in ${mode}`, async () => {
+  const app = page(`http://localhost/?mode=${mode}&type=play%3Amusic%3Achord`);
   app.sourceTruename = "chord:the";
-  type.change();
-  await flush();
-  assert.equal(previous.canceled, true);
-  assert.equal(score.textContent, "");
-  assert.equal(app.element("#play-tune").disabled, true);
-
-  app.element("#sound-toggle").click();
-  app.elapse(3000);
-  app.tick();
   await flush();
   const preview = app.calls.filter(i => i.action === "preview_truename").at(-1);
   assert.equal(preview.payload.value, "chord:the");
   assert.equal(preview.payload.absolute, false);
-  assert.equal(score.textContent, "chord:the");
-  assert.equal(app.player.playing, true);
-
-  type.value = "real:latlong";
-  app.sourceTruename = "latlong:the";
-  type.change();
-  await flush();
-  assert.equal(app.player.playing, false);
-  assert.equal(score.textContent, "");
+  assert.equal(preview.payload.melody, mode === "clock");
 });
 
 test("Type changes preserve the exact count and pending requests cannot start stale music", async () => {

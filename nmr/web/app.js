@@ -43,7 +43,6 @@ const message = document.querySelector("#message");
 let muted = true;
 let paused = false;
 let clockSnapshot = null;
-let clockChord = false;
 let resumeAtMs = null;
 let nextPhraseEpochSecond = null;
 let playbackDelay = Number(delay.value) * 1000;
@@ -309,7 +308,12 @@ function playCurrent() {
   }, revision);
 }
 async function previewTune(item, render) {
-  const music = await request("preview_truename", { value: item.truename, absolute: !type.value, ...render });
+  const music = await request("preview_truename", {
+    value: item.truename,
+    absolute: !type.value,
+    melody: mode === "clock",
+    ...render,
+  });
   return { name: item.truename, music, bpm: render.bpm };
 }
 function showTune(tune) {
@@ -388,12 +392,6 @@ async function replayTune() {
   }
 }
 function activate(push = false) {
-  const chordSelected = mode === "clock" && type.value.split(":").at(-1) === "chord";
-  if (mode === "clock" && chordSelected !== clockChord) {
-    stopTune();
-    clearPlayback();
-  }
-  clockChord = chordSelected;
   scheduleClock();
   if (mode !== "clock") {
     nextPhraseEpochSecond = null;

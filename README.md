@@ -295,10 +295,11 @@ the circle of fourths. The codec accepts costs through 8,192.
 This spacing rule changed the chord truename mapping. Use the original nmr
 revision to recover an older chord truename.
 
-In the browser, select Chord to hear all notes sound together for one beat
-at their normalized register. The score shows the same pitches. Voicings
-outside the MIDI preview range can still be encoded and decoded. In All types,
-a displayed Chord uses the full-index tune projection for playback.
+In Count and Name, select Chord to hear all notes sound together for one beat
+at their normalized register. In Clock, Chord shows the decoded chord and
+plays the melody for its index in the lower score. All types uses the full
+index for playback. Voicings outside the MIDI preview range can still be
+encoded and decoded.
 
 ## Your own vocabulary
 
@@ -417,8 +418,7 @@ shows only words. In Name, copy **Object name**.
 The score highlights notes during playback, including while muted. Selected
 types play short names, and All types plays full names. Highlighting defaults
 to orange.
-The current tune normally finishes when mode or Type changes. Switching Clock into or
-out of Chord stops the previous phrase. The speaker button starts
+The current tune finishes when mode or Type changes. The speaker button starts
 muted and toggles sound without stopping Count or Clock progression.
 Keep last played music in Settings is enabled by default; disabling it
 clears the name and score at playback end while reserving their space.

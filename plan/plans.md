@@ -16,8 +16,9 @@
 - [ ] Ask a listener to identify the live Clock value, the phrase playing
   across several ticks and the score left after it ends. Repeat muted and
   with keyboard navigation at high zoom.
-- [ ] Open the same chord in Chord and All types. Compare each score with
-  its audio. Expect simultaneous pitches in Chord and a melody in All types.
+- [ ] Compare the playback score with its audio for a chord in Clock, Count,
+  and Name. Expect a melody in Clock and simultaneous pitches with Chord
+  selected in Count or Name.
 
 ## Chord ordering
 

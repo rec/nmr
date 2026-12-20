@@ -48,6 +48,7 @@ class ItemPreview(Request, frozen=True):
 
 class TruenamePreview(Preview, frozen=True):
     absolute: bool = False
+    melody: bool = False
 
 
 class DisplayRequest(BaseModel, frozen=True):
@@ -274,7 +275,7 @@ def preview_truename(request_json: str) -> str:
     request = TruenamePreview.model_validate_json(request_json)
     index = _engine.truename_index(request.value, request.absolute)
     prefix = request.value.rpartition(":")[0].rsplit(":", 1)[-1].casefold()
-    if not request.absolute and prefix == Chord.label:
+    if not request.absolute and not request.melody and prefix == Chord.label:
         value = Chord.index_to_str(index)
         pitches = parse_pitches(value)
         display = display_value("chord", value, request.time_signature)

@@ -42,8 +42,9 @@ The speaker button toggles mute and starts muted. The music keeps progressing
 and the score highlights notes while muted. In Count and Name, the music area
 also shows the tune's name and playback status.
 A wrapped object's canonical name can differ from the name used for music.
-Changing mode or Type normally lets the current tune finish. Switching Clock into or
-out of Chord stops the previous phrase. Choose **Skip current tune**
+In Clock with Chord selected, the object shows the chord and the lower score
+shows the melody that plays. Changing mode or Type lets the current tune finish.
+Choose **Skip current tune**
 in Settings to end a long phrase, including a silent preview. Unmuting during
 a silent preview enables sound for the next tune. Keep last played music controls
 whether the last name and score remain visible after playback.
