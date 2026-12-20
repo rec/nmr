@@ -317,7 +317,7 @@ test("entering Clock defaults to All types and keeps its index for Count", async
   assert.equal(app.element("#type").value, "");
   assert.equal(app.calls.filter((i) => i.action === "count").at(-1).payload.type_name, "");
   assert.equal(app.element("#count-value").hidden, true);
-  assert.equal(app.element("#clock-reading").hidden, false);
+  assert.equal(app.element("#clock-time").hidden, false);
   assert.equal(app.element("#count-value").value, "123");
   assert.match(app.element("#clock-date").textContent, /^\d{4}-\d{2}-\d{2}$/);
   assert.match(app.element("#clock-hours").textContent, /^\d{2}:\d{2}:\d{2}$/);
@@ -331,16 +331,16 @@ test("entering Clock defaults to All types and keeps its index for Count", async
 });
 
 for (const [path, base] of [["/", "/"], ["/nmr", "/nmr/"]]) {
-  test(`both Clock lines link to the current truename from ${path}`, async () => {
+  test(`Clock links to the current truename from ${path}`, async () => {
     const app = page(`http://localhost${path}?mode=clock`);
     app.sourceTruename = "the three film";
     await flush();
-    const links = () => ["#source-name", "#clock-reading"].map(i => app.element(i).attributes.href);
-    assert.deepEqual(links(), Array(2).fill(base + "the+three+film"));
+    const name = app.element("#source-name");
+    assert.equal(name.attributes.href, base + "the+three+film");
     app.sourceTruename = "date:or music";
     app.tick(); await flush();
-    assert.equal(app.element("#source-name").textContent, "date:or music");
-    assert.deepEqual(links(), Array(2).fill(base + "date%3Aor+music"));
+    assert.equal(name.textContent, "date:or music");
+    assert.equal(name.attributes.href, base + "date%3Aor+music");
   });
 }
 
@@ -530,7 +530,7 @@ for (const mode of ["clock", "count", "name"]) test(`${mode} URL applies its lay
   assert.equal(app.element("#workspace").dataset.mode, mode);
   assert.equal(app.element("#name-editor").hidden, mode !== "name");
   assert.equal(app.element("#count-value").hidden, mode !== "count");
-  assert.equal(app.element("#clock-reading").hidden, mode !== "clock");
+  assert.equal(app.element("#clock-time").hidden, mode !== "clock");
   assert.equal(app.element("#pause-toggle").hidden, mode === "name");
   await flush();
   assert.equal(app.url.href, address, "Startup must preserve values until options and editor exist");
@@ -589,7 +589,7 @@ test("entering Clock lets an existing tune finish before the shared delay", asyn
 test("A bare URL starts in Clock and the title cycles through Count, Name, and Clock", async () => {
   const app = page("http://localhost/");
   assert.equal(app.element("#mode-toggle").textContent, "Clock");
-  assert.equal(app.element("#clock-reading").hidden, false);
+  assert.equal(app.element("#clock-time").hidden, false);
   await flush();
   for (const mode of ["count", "name", "clock"]) {
     if (mode === "name") {

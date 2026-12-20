@@ -20,7 +20,7 @@ Clock, Count, or Name to hear the tune shown there.
 
 Click the heading to explore **Clock** or **Count**. In Count, pause on a value
 and copy **Object name** when it appears or the truename below the count.
-In Clock, click the truename or timestamp to open the truename's page.
+In Clock, click the truename to open its page.
 The score may still be playing an earlier tune.
 
 The speaker starts muted. Click it to hear the music. Resume playback to

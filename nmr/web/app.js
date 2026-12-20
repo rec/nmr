@@ -21,7 +21,6 @@ const guessed = document.querySelector("#guessed");
 const clockTimeElement = document.querySelector("#clock-time");
 const clockDate = document.querySelector("#clock-date");
 const clockHours = document.querySelector("#clock-hours");
-const clockLink = document.querySelector("#clock-reading");
 const sourceName = document.querySelector("#source-name");
 const sound = document.querySelector("#sound-toggle");
 const pause = document.querySelector("#pause-toggle");
@@ -238,7 +237,6 @@ function refresh(push = false, reading = null) {
       const base = /^\/nmr(?:\/|$)/.test(path) ? "/nmr/" : "/";
       const href = base + encodeURIComponent(name).replaceAll("%20", "+");
       sourceName.setAttribute("href", href);
-      clockLink.setAttribute("href", href);
     }
     display.show(result.display);
     objectName.textContent = showObjectName ? `Object name · ${canonical}` : "";
@@ -401,7 +399,7 @@ function activate(push = false) {
   }
   nameField.hidden = mode !== "name";
   countInput.hidden = mode !== "count";
-  clockLink.hidden = mode !== "clock";
+  clockTimeElement.hidden = mode !== "clock";
   if (mode !== "clock") sourceName.removeAttribute("href");
   sourceName.hidden = mode === "name";
   objectName.hidden = mode === "clock" || Boolean(permalink);

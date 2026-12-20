@@ -406,8 +406,8 @@ The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive
 changes work in Name and Count modes. Clock's object display is read-only.
 
-Clock shows the current index's truename above the date and time. Click either
-line to open that truename's page. In Count, copy **Object name** when it appears or
+Clock shows the current index's truename above the date and time. Click the
+truename to open its page. In Count, copy **Object name** when it appears or
 the truename below the number. In Name, copy **Object name**.
 
 The score highlights notes during playback, including while muted. Selected

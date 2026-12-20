@@ -30,7 +30,7 @@ Clock plays the first tune immediately, lets it finish, waits the shared delay,
 then plays the tune for the next new whole second. The display keeps updating
 each second. Time only and Display UTC are in Settings.
 Entering Clock selects All types. The current index's truename appears above
-the date and time. Click either line to open that truename's page. You can
+the date and time. Click the truename to open its page. You can
 select a specific Type afterward.
 All types follows the catalogue's numeric ordering. Some types occur more
 often, and music selects only some readings because each phrase finishes first.
