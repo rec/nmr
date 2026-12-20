@@ -414,7 +414,8 @@ the truename below the number. In Name, copy **Object name**.
 The score highlights notes during playback, including while muted. Selected
 types play short names, and All types plays full names. Highlighting defaults
 to orange.
-The current tune finishes when mode or Type changes. The speaker button starts
+The current tune normally finishes when mode or Type changes. Switching Clock into or
+out of Chord stops the previous phrase. The speaker button starts
 muted and toggles sound without stopping Count or Clock progression.
 Keep last played music in Settings is enabled by default; disabling it
 clears the name and score at playback end while reserving their space.

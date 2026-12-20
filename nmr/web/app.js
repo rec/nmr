@@ -43,6 +43,7 @@ const message = document.querySelector("#message");
 let muted = true;
 let paused = false;
 let clockSnapshot = null;
+let clockChord = false;
 let resumeAtMs = null;
 let nextPhraseEpochSecond = null;
 let playbackDelay = Number(delay.value) * 1000;
@@ -381,6 +382,12 @@ async function replayTune() {
   }
 }
 function activate(push = false) {
+  const chordSelected = mode === "clock" && type.value.split(":").at(-1) === "chord";
+  if (mode === "clock" && chordSelected !== clockChord) {
+    stopTune();
+    clearPlayback();
+  }
+  clockChord = chordSelected;
   scheduleClock();
   if (mode !== "clock") {
     nextPhraseEpochSecond = null;
