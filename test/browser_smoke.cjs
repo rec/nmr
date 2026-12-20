@@ -45,6 +45,15 @@ const { chromium } = require("playwright");
       assert.equal(await page.locator("#count-value").inputValue(), "86401");
       page.off("request", record);
       assert.deepEqual(requests, [], "Count conversion must stay local");
+      await page.locator("#type").selectOption("real:time:datetime");
+      const timestamp = page.locator(".value-text").filter({ hasText: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/ });
+      await timestamp.waitFor();
+      assert.ok(await timestamp.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length === 1 && element.scrollWidth <= element.clientWidth;
+      }));
+      await page.locator("#type").selectOption("real:time:time");
       await page.locator("#pause-toggle").click();
       assert.deepEqual(await boxes(), before);
       assert.equal(await page.locator("h1").textContent(), "Count");

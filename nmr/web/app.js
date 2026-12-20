@@ -125,7 +125,7 @@ function renderName() { typed.textContent = editor?.text || ""; guessed.textCont
 function fitValueText() {
   const text = display.container.querySelector(".value-text");
   if (!text) return;
-  let low = text.classList.contains("uuid-value") ? 1 : 8;
+  let low = text.classList.contains("single-line") ? 1 : 8;
   let high = Math.floor(Math.min(display.container.clientWidth, display.container.clientHeight, parseFloat(getComputedStyle(heading).fontSize) * 0.8));
   const height = display.container.clientHeight;
   const width = display.container.clientWidth;

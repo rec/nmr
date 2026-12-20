@@ -28,10 +28,9 @@ export class ValueDisplay {
     else if (value.kind === "tune" || value.kind === "chord") {
       if (value.error) this.container.append(node("p", value.value ? `${value.value} · ${value.error}` : value.error));
       else drawScore(this.container, value.score);
-    }
-    else {
-      const className = value.type === "uuid" ? "value-text uuid-value" : "value-text";
-      this.container.append(node("pre", describeObject(value), className));
+    } else {
+      const singleLine = value.type === "datetime" || value.type === "uuid";
+      this.container.append(node("pre", describeObject(value), singleLine ? "value-text single-line" : "value-text"));
     }
   }
   color(hex) {
