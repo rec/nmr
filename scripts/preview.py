@@ -3,12 +3,17 @@
 import errno
 import os
 import plistlib
+import re
 import sys
+from functools import partial
 from hashlib import sha256
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socket import socket
 from subprocess import DEVNULL, run
 from tempfile import NamedTemporaryFile
+from typing import BinaryIO
+from urllib.parse import unquote, urlsplit
 
 import tyro
 from pydantic import BaseModel
@@ -17,8 +22,15 @@ from pydantic import BaseModel
 class Preview(BaseModel, frozen=True):
     stop: bool = False
     """Unregister the static server for this worktree."""
+    serve_port: int | None = None
+    """Serve the built worktree on localhost in the foreground."""
 
     def run(self) -> None:
+        if self.serve_port is not None:
+            handler = partial(PreviewHandler, directory=WORKTREE / "dist" / "web")
+            with ThreadingHTTPServer((ADDRESS, self.serve_port), handler) as server:
+                server.serve_forever()
+            return
         if sys.platform != "darwin":
             print("Persistent previews require macOS launchd.")
             return
@@ -31,6 +43,17 @@ class Preview(BaseModel, frozen=True):
         port = configure_agent(self.stop)
         if port is not None:
             print(f"http://{ADDRESS}:{port}/")
+
+
+class PreviewHandler(SimpleHTTPRequestHandler):
+    def send_head(self) -> BinaryIO | None:
+        path = unquote(urlsplit(self.path).path)
+        if (
+            re.fullmatch(r"/[a-zA-Z0-9+:% -]+", path)
+            and not Path(self.translate_path(self.path)).exists()
+        ):
+            self.path = "/index.html"
+        return super().send_head()
 
 
 def configure_agent(stop: bool) -> int | None:
@@ -62,6 +85,13 @@ def configure_agent(stop: bool) -> int | None:
 
         if plist.exists():
             port = agent_port(plist)
+            with plist.open("rb") as source:
+                current = plistlib.load(source)["ProgramArguments"]
+            if current != server_command(port):
+                if loaded:
+                    run(["launchctl", "bootout", service], check=True)
+                    loaded = False
+                write_agent(plist, label, port)
         else:
             port = available_port(agents)
             write_agent(plist, label, port)
@@ -91,22 +121,17 @@ def agent_port(plist: Path) -> int:
         return int(plistlib.load(source)["ProgramArguments"][3])
 
 
+def server_command(port: int) -> list[str]:
+    return [sys.executable, str(Path(__file__).resolve()), "--serve-port", str(port)]
+
+
 def write_agent(plist: Path, label: str, port: int) -> None:
     with NamedTemporaryFile(dir=plist.parent, delete=False) as target:
         temporary = Path(target.name)
         plistlib.dump(
             {
                 "Label": label,
-                "ProgramArguments": [
-                    sys.executable,
-                    "-m",
-                    "http.server",
-                    str(port),
-                    "--bind",
-                    ADDRESS,
-                    "--directory",
-                    str(WORKTREE / "dist" / "web"),
-                ],
+                "ProgramArguments": server_command(port),
                 "KeepAlive": True,
             },
             target,

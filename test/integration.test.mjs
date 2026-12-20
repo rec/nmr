@@ -7,6 +7,47 @@ import { clockReading } from "../nmr/web/clock-time.mjs";
 const source = fs.readFileSync(new URL("../nmr/web/app.js", import.meta.url), "utf8").replace(/^import .*;\n/gm, "");
 const runnerSource = fs.readFileSync(new URL("../nmr/web/count-runner.mjs", import.meta.url), "utf8").replaceAll("export class", "class");
 const flush = () => new Promise(setImmediate);
+
+for (const [path, title, action] of [
+  ["/32342", "32342", "count"],
+  ["/nmr/the+three+film", "the three film", "recognize"],
+  ["/nmr/date%3Aor+music", "date:or music", "recognize"],
+]) test(`the ${title} permalink shows a fixed object and plays only on request`, async () => {
+  const address = `http://localhost${path}`;
+  const app = page(address);
+  await flush();
+  assert.equal(app.url.href, address);
+  assert.equal(app.element("#permalink-title").textContent, title);
+  assert.equal(app.element("#source-name").textContent, "the");
+  assert.equal(app.element("#value-display").textContent, "text");
+  assert.equal(app.element("#playing-score").textContent, "the");
+  assert.deepEqual(app.calls.map((i) => i.action), [action, "preview_truename"]);
+  assert.equal(app.calls[0].payload.value, title);
+  assert.equal(app.player.plays, 0);
+  assert.equal(app.timers.length, 0);
+  assert.equal(app.highlights.length, 0);
+  app.element("#play-tune").click();
+  await flush();
+  assert.equal(app.player.plays, 1);
+  assert.equal(app.player.volume, 1);
+  assert.equal(app.calls.length, 2, "Playing uses the displayed score's tune");
+  app.player.finish();
+  await flush();
+  assert.equal(app.player.plays, 1);
+  assert.equal(app.url.href, address);
+});
+
+test("the Clock score plays when clicked while transport is paused", async () => {
+  const app = page("http://localhost/");
+  await flush();
+  app.element("#pause-toggle").click();
+  app.element("#play-tune").click();
+  await flush();
+  assert.equal(app.player.plays, 1);
+  assert.equal(app.player.volume, 1);
+  assert.equal(app.element("#pause-toggle").attributes["aria-pressed"], "true");
+  assert.equal(app.calls.filter((i) => i.action === "preview_truename").length, 1);
+});
 test("Back preserves a rejected name and a partial token", async () => {
   const app = page("http://localhost/?mode=name&value=the"); await flush();
   const bad = "http://localhost/?mode=name&value=the+the";

@@ -372,6 +372,11 @@ that builds the site. Conversion runs locally in a worker. The heading is a butt
 through **Clock**, **Count**, and **Name**. A fresh page starts in Clock.
 Click the date/time to alternate between the live time and its index.
 
+Open a fixed index at `/nmr/32342` or a truename at `/nmr/date:or+music`.
+These pages show the truename, object, and score. Click the score to play
+its tune. Static hosts need to serve the index page for these paths. The
+included Apache rules and Codex preview handle that routing.
+
 To name a birthday, run the encode command in [Install and try](#install-and-try).
 To recover that birthday in the browser, switch to **Name**, select `date`,
 and paste `date:or music`. A recipient can open

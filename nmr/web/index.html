@@ -97,7 +97,7 @@
       </div>
     </header>
     <main id="workspace" data-mode="clock">
-      <h1><button id="mode-toggle" type="button" title="Switch to count">Clock</button></h1>
+      <h1><button id="mode-toggle" type="button" title="Switch to count">Clock</button><span id="permalink-title" hidden></span></h1>
       <section id="source-region" aria-label="Current source">
         <input id="count-value" aria-label="Count" type="text" inputmode="numeric" pattern="[0-9]+" value="0" autocomplete="off" spellcheck="false" hidden />
         <button id="clock-reading" type="button" aria-label="Show count">
@@ -113,6 +113,7 @@
         <p id="playback-status" aria-live="polite"></p>
         <p id="playing-name" aria-live="polite"></p>
         <div id="playing-score" aria-label="Playing music notation"></div>
+        <button id="play-tune" type="button" aria-label="Play this tune" title="Play this tune" disabled></button>
       </section>
       <p id="message" role="status"></p>
 

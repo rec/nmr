@@ -11,6 +11,11 @@ nmr --operation encode --type date --value 1999-12-31
 The browser uses the default vocabulary and date settings. Opening a link
 sends the query to the host.
 
+Open `/nmr/32342` to see a fixed index, or `/nmr/date:or+music` to see a
+specific truename. Use `+` between words. Click the score to hear the tune.
+The fixed pages play only when clicked. You can also click the score in
+Clock, Count, or Name to hear the tune shown there.
+
 ## Share a discovery
 
 Click the heading to explore **Clock** or **Count**. In Count, pause on a value

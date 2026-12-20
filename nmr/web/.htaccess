@@ -11,3 +11,9 @@ RewriteRule ^$ /nmr [R=301,L]
 # Match the URL explicitly: without the slash Apache may retain the disk path.
 RewriteCond %{REQUEST_URI} ^/nmr$
 RewriteRule ^ /nmr/index.html [END]
+
+# All permalinks use the same static page. Leave existing assets alone.
+RewriteCond %{REQUEST_URI} ^/nmr/[^/]+$
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^[a-zA-Z0-9+:%\x20-]+$ /nmr/index.html [END]
