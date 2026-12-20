@@ -61,7 +61,7 @@ const { loadPyodide } = require("pyodide");
     ["go", "9x9:D4 E4 pass pass"],
     ["phone", "+44 (0)20 7946 0958 ext. 004"],
     ["tune", "@1 2@1/2 2@1/2 r@1/3 -1@2/3 @1"],
-    ["semver", "1.2.3-rc.1"],
+    ["semver", "1.2.3"],
   ]) {
     const encoded = JSON.parse(
       convert(JSON.stringify({ operation: "encode", type_name: type, value })),
@@ -73,12 +73,12 @@ const { loadPyodide } = require("pyodide");
     if (type === "phone") assert.equal(encoded.value, "+442079460958;ext=004");
     console.log(`${type}: ${encoded.truename}`);
   }
-  assert.throws(() =>
-    convert(JSON.stringify({
-      operation: "encode", type_name: "semver", value: "1.2.3-rc.1+build.004",
-    })),
-    /build metadata/,
-  );
+  for (const [value, error] of [["1.2.3-rc.1", /prerelease suffix/], ["1.2.3+build.004", /build metadata/]]) {
+    assert.throws(() =>
+      convert(JSON.stringify({ operation: "encode", type_name: "semver", value })),
+      error,
+    );
+  }
   configure(
     JSON.stringify({
       words: ["é", "red", "blue", "green", "gold", "white", "black"],

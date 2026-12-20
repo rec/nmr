@@ -142,6 +142,12 @@ def test_invalid_typed_descriptions_do_not_become_other_types(value: str) -> Non
     assert result.message
 
 
+def test_semver_with_a_prerelease_suffix_is_rejected_during_recognition() -> None:
+    result = describe_input("v1.2.3-rc.1", Nmr())
+    assert result.kind == "semver"
+    assert result.truename is None
+
+
 def test_unassigned_truenames_are_playable_without_browsing_to_another_truename() -> (
     None
 ):

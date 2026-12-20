@@ -206,10 +206,10 @@
     },
     {
       "type": "semver",
-      "input": "1.2.3-rc.1",
-      "value": "1.2.3-rc.1",
+      "input": "1.2.3",
+      "value": "1.2.3",
       "scope": null,
-      "truename": "semver:if three metal con raise level soft deal dirty"
+      "truename": "semver:been"
     },
     {
       "type": "isbn",

@@ -117,7 +117,7 @@ name, distinctions that survive decoding, and the limits of coverage.
 | `phone` | International `+` number of up to 15 digits, optional `;ext=004`; extension zeroes are preserved. |
 | `ip` | IPv4 or IPv6 addresses, with a `use_ip6` family flag; interface scopes are unsupported. |
 | `uuid` | All 128 bits, without imposing version restrictions. |
-| `semver` | Major, minor, patch, and optional prerelease, such as `1.2.3-rc.1`. Accepts a leading `v` and rejects `+build` suffixes. |
+| `semver` | Major, minor, and patch, such as `1.2.3`. Accepts a leading `v` and rejects prerelease and build suffixes. |
 | `isbn` | ISBN-10 or ISBN-13 with check digits; ISBN-13 begins 978 or 979. |
 | `upc` | UPC-A, including the check digit and leading zeroes. |
 | `chess` | Legal SAN/UCI sequence or PGN main line from the standard starting position; output uses UCI. |
@@ -128,8 +128,8 @@ name, distinctions that survive decoding, and the limits of coverage.
 | `chord` | Two or more simultaneous pitches such as `C4 E4 G4`, with whole-chord octave shifts treated as equivalent. |
 | `string` | Unicode text, preserving case and allowed spaces; excludes U+0000–001F, U+007F–009F, and surrogates. The empty string is supported. No Unicode normalization is applied. |
 
-The SemVer format changed after nmr 1.3.0. To recover an older SemVer truename,
-decode it with the original revision.
+Removing build and prerelease suffixes changed the SemVer truename mapping.
+To recover an older SemVer truename, decode it with the original revision.
 
 String character indices count `a`–`z`, then `A`–`Z`, then the remaining allowed
 U+0020–00FF characters in code-point order, then higher Unicode scalar values.

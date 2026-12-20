@@ -20,7 +20,7 @@ test("UUID, ISBN, UPC, and semantic version descriptions identify the type", () 
   assert.equal(describeObject({type: "uuid", value: uuid}), `uuid:${uuid}`);
   assert.equal(describeObject({type: "isbn", value: "0000000000"}), "isbn:0000000000");
   assert.equal(describeObject({type: "upc", value: "000000000000"}), "upc:000000000000");
-  assert.equal(describeObject({type: "semver", value: "1.2.3-rc.1"}), "v1.2.3-rc.1");
+  assert.equal(describeObject({type: "semver", value: "1.2.3"}), "v1.2.3");
 });
 
 test("IP descriptions show plain addresses with all eight IPv6 segments", () => {
