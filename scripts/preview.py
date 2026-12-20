@@ -15,8 +15,6 @@ import tyro
 from preview_server import ADDRESS, PORT, read_worktrees
 from pydantic import BaseModel
 
-from nmr.browser_build import build_browser
-
 
 class Preview(BaseModel, frozen=True):
     stop: bool = False
@@ -32,7 +30,11 @@ class Preview(BaseModel, frozen=True):
             else WORKTREE.name
         )
         if not self.stop:
-            print(build_browser(DIST))
+            run(
+                [sys.executable, "-m", "nmr", "--operation", "build-web"],
+                cwd=WORKTREE,
+                check=True,
+            )
         configure_agent(slug, self.stop)
         if not self.stop:
             print(f"http://{ADDRESS}:{PORT}/{quote(slug, safe='')}/")
