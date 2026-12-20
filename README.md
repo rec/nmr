@@ -359,6 +359,12 @@ Open `http://127.0.0.1:8765` locally, or host those files on an ordinary static
 HTTPS server for friends. Direct `file:` loading does not support the worker and
 asset loading used here. No conversion server or account is needed.
 
+On macOS, the **nmr preview** Codex local environment builds each new worktree
+and prints its own localhost URL. Its LaunchAgent keeps serving that worktree's
+`dist/web` while you're logged in. In an existing worktree, run
+`uv run --frozen --no-editable python scripts/preview.py` from the repository root
+to build or refresh the preview at the same URL. Add `--stop` to remove its server.
+
 The page downloads pinned Pyodide 0.29.3 and its Pydantic packages. First load
 requires a connection and a WebAssembly-capable modern browser. The project,
 chess library, and semantic-version library are bundled from the same installation

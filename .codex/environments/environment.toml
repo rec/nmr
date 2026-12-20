@@ -1,0 +1,8 @@
+version = 1
+name = "nmr preview"
+
+[setup]
+script = "uv run --frozen --no-editable python scripts/preview.py"
+
+[cleanup]
+script = "uv run --frozen --no-editable --no-sync python scripts/preview.py --stop"
