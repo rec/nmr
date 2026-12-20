@@ -41,6 +41,45 @@ for (const [path, value, action, truename, index, nameLink, indexLink] of [
   assert.equal(app.url.href, address);
 });
 
+for (const [kind, start, end, workerAction, payload, result] of [
+  ["chess", "/nmr/chess%3Athe", "/nmr/chess%3Aof+and", "value_action",
+    { type_name: "chess", value: "", scope: "chess", action: "move", move: "e2e4" },
+    { truename: "chess:of and" }],
+  ["go", "/nmr/42", "/nmr/43", "count_action",
+    { value: "42", type_name: "", action: "move", move: "D4" },
+    { index: "43" }],
+]) test(`playing ${kind} on a permalink opens the next position without autoplay`, async () => {
+  const origin = "http://localhost";
+  const app = page(origin + start);
+  app.object = { type: kind, value: kind === "chess" ? "" : "9x9:" };
+  app.actionResult = result;
+  await flush();
+  const board = app.element("#value-display");
+  assert.equal(board.textContent, kind);
+  assert.equal(board.buttons[0].disabled, false);
+
+  const move = { action: payload.action, move: payload.move };
+  app.fail = workerAction;
+  app.playMove(move);
+  await flush();
+  assert.equal(app.url.pathname, start);
+  assert.equal(board.inert, false);
+
+  app.fail = null;
+  app.playMove(move);
+  app.playMove(move);
+  await flush();
+  assert.equal(app.calls.filter((i) => i.action === workerAction).length, 2, "Only one request per position can be pending");
+  const sent = app.calls.findLast((i) => i.action === workerAction).payload;
+  assert.deepEqual({ ...sent }, payload);
+  assert.equal(app.url.pathname, end);
+  const lookup = app.calls.at(-2);
+  assert.equal(lookup.action, kind === "chess" ? "recognize" : "count");
+  assert.equal(lookup.payload.value, result.truename ?? result.index);
+  assert.equal(board.inert, false);
+  assert.equal(app.player.plays, 0);
+});
+
 test("the Clock score plays when clicked while transport is paused", async () => {
   const app = page("http://localhost/");
   await flush();
@@ -75,7 +114,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       addEventListener(event, fn) { this[event] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
       removeAttribute(name) { delete this.attributes[name]; },
       querySelector(selector) { return selector === ".value-text" ? null : element(id + " " + selector); },
-      append() {}, querySelectorAll() { return []; }, replaceChildren() { this.textContent = ""; }, setCustomValidity(value) { this.validity.valid = !value; },
+      append() {}, querySelectorAll(selector) { return selector === "button" ? this.buttons ?? [] : []; }, replaceChildren() { this.textContent = ""; }, setCustomValidity(value) { this.validity.valid = !value; },
     });
     return elements.get(id);
   };
@@ -112,7 +151,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   vm.runInNewContext(runnerSource + "\n" + source, {
     document: { querySelector: element, querySelectorAll: () => [], createElement: () => ({}) },
     window: { location: { get href() { return url.href; } }, history: {
-      replaceState(a, b, next) { if (app.rejectHistory) throw new Error("blocked"); url = new URL(next); }, pushState(a, b, next) { url = new URL(next); },
+      replaceState(a, b, next) { if (app.rejectHistory) throw new Error("blocked"); url = new URL(next); }, pushState(a, b, next) { url = new URL(next, url); },
     }, addEventListener(event, fn) { listeners[event] = fn; } },
     URL, URLSearchParams, Date: ClockDate, console: { error(...args) { app.error = args[0]; } }, TruenameEditor, clockReading,
     ResizeObserver: class { observe() {} },
@@ -124,14 +163,19 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       calls.push({ action, payload });
       if (app.fail === action) return Promise.reject(new Error("preview failed"));
       const result = action === "preview_truename" ? { playback: [{ onset: 0, duration }], score: { value: payload.value } }
-        : { index: action === "recognize" || payload.source_type ? "123" : payload.value, truename: app.sourceTruename ?? "the", browsed: { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: "text" } };
+        : action.endsWith("_action") ? app.actionResult
+        : { index: action === "recognize" || payload.source_type ? "123" : payload.value, truename: app.sourceTruename ?? "the", browsed: app.object ?? { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: app.object?.type ?? "text" } };
       if (hold === action) return new Promise((resolve) => { app.release = () => resolve(result); });
       return Promise.resolve(result);
     },
     ValueDisplay: class {
-      constructor(container) { this.container = container; }
-      clear() { this.container.textContent = ""; }
-      show(value) { this.container.textContent = value?.kind || ""; }
+      constructor(container, onAction) { this.container = container; app.playMove = onAction; }
+      clear() { this.container.textContent = ""; this.container.inert = false; this.container.buttons = []; }
+      show(value) {
+        this.clear();
+        this.container.textContent = value?.kind || "";
+        if (["chess", "go", "cards"].includes(value?.kind)) this.container.buttons = [{ disabled: false }];
+      }
     },
     TunePlayer: class {
       constructor(onEnded) { player = this; this.onEnded = onEnded; this.plays = 0; this.playing = false; this.context = { state: "suspended", suspend() { this.state = "suspended"; return Promise.resolve(); } }; }

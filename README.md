@@ -406,9 +406,13 @@ finishes, it waits the shared delay, then selects the tune for the next new
 whole second. The clock display continues updating during playback and the wait.
 All types follows numeric routing, so types occur at different frequencies.
 
-The current object's bounded display supports chess moves and promotions, Go
-moves, Pass and Undo, card interchanges, and the bundled world map. Interactive
-changes work in Name and Count modes. Clock's object display is read-only.
+Play chess or Go in Name, in paused Count, or on an index or truename page.
+In chess, click a piece and then a highlighted square. In Go, click an
+intersection or **Pass**. **Undo** takes back the last move. On an index or
+truename page, the address updates after each move so you can share the game
+from there. In Clock, click the truename to open the game on its own page.
+Swap cards in Name or Count by clicking two cards. Coordinates appear on the
+bundled world map.
 
 Clock shows the current index's truename above the date and time. Click the
 truename to open its page. In Count, copy **Object name** when it appears or

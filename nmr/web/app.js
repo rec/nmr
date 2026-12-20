@@ -82,18 +82,32 @@ try {
   console.error("Audio is unavailable in this browser.", error);
 }
 const display = new ValueDisplay(document.querySelector("#value-display"), (action) => {
-  if (mode === "clock" || permalink || !current) return;
+  if (mode === "clock" || !current?.browsed || display.container.inert) return;
   const revision = version;
   const object = current.browsed;
-  const pending = mode === "count"
-    ? request("count_action", { value: countInput.value, type_name: type.value, ...action })
-    : request("value_action", { type_name: object.type, value: object.value, scope: type.value, ...action });
+  const byIndex = mode === "count" || permalink?.action === "count";
+  display.container.inert = true;
+  const pending = byIndex
+    ? request("count_action", { value: permalink?.value ?? countInput.value, type_name: type.value, ...action })
+    : request("value_action", { type_name: object.type, value: object.value, scope: permalink ? object.type : type.value, ...action });
   pending.then((result) => {
     if (revision !== version) return;
+    if (permalink) {
+      window.history.pushState(null, "", permalinkHref(byIndex ? result.index : result.truename));
+      stopTune();
+      clearPlayback();
+      readURL();
+      return;
+    }
     if (mode === "count") countInput.value = result.index;
     else editor.load(result.truename);
     refresh();
-  }).catch((error) => { if (revision === version) report(error); });
+  }).catch((error) => {
+    if (revision === version) {
+      display.container.inert = false;
+      report(error);
+    }
+  });
 });
 new ResizeObserver(fitValueText).observe(display.container);
 const runner = new CountRunner(playCurrent, () => {
@@ -256,7 +270,7 @@ function refresh(push = false, reading = null) {
     display.show(result.display);
     objectName.textContent = showObjectName ? `Object name · ${canonical}` : "";
     fitValueText();
-    if (mode === "clock" || permalink) {
+    if (mode === "clock" || (permalink && !["chess", "go"].includes(result.display?.kind))) {
       for (const button of display.container.querySelectorAll("button")) button.disabled = true;
     }
     if (mode === "clock") {
