@@ -4,10 +4,12 @@ const level = document.querySelector("#volume-level");
 const value = document.querySelector("#volume-value");
 
 function updateVolume() {
-  const setting = Number(level.value);
+  const decibels = Number(level.value);
+  const setting = 106 + decibels;
   setMasterVolume(setting);
-  value.textContent = setting === 0 ? "0 (muted)" : String(setting);
-  level.setAttribute("aria-valuetext", value.textContent);
+  const amount = decibels < 0 ? `−${-decibels}` : decibels > 0 ? `+${decibels}` : "0";
+  value.textContent = setting === 0 ? "−∞ dB" : `${amount} dB`;
+  level.setAttribute("aria-valuetext", setting === 0 ? "Muted" : value.textContent);
 }
 level.addEventListener("input", updateVolume);
 updateVolume();

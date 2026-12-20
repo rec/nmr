@@ -158,6 +158,26 @@ test("volume uses decibel spacing with unity at 120 and tune envelopes reach ful
   assert.deepEqual(envelope.events.filter((i) => i[0] === "ramp").map((i) => i[1]), [1, 0]);
 });
 
+test("the Sound volume scale reads −3 dB at level 103 and 0 dB at level 106", () => {
+  const { player, context } = synth();
+  const level = { value: "-3", addEventListener(event, callback) { this[event] = callback; }, setAttribute() {} };
+  const value = { textContent: "" };
+  context.document = { querySelector: (id) => id === "#volume-level" ? level : value };
+  const volume = fs.readFileSync(new URL("../nmr/web/volume.js", import.meta.url), "utf8").replace(/^import .*;\n/, "");
+  vm.runInContext(volume, context);
+  const gain = player.context.nodes[0].gain;
+  assert.equal(gain.value, 10 ** (-17 / 20));
+  assert.equal(value.textContent, "−3 dB");
+  level.value = "0";
+  level.input();
+  assert.equal(gain.value, 10 ** (-14 / 20));
+  assert.equal(value.textContent, "0 dB");
+  level.value = "-106";
+  level.input();
+  assert.equal(gain.value, 0);
+  assert.equal(value.textContent, "−∞ dB");
+});
+
 test("fundamental and harmonic sources preserve note pitches, times and envelopes", () => {
   const { player } = synth();
   const event = { pitch: 60, onset: 0.25, duration: 1 };

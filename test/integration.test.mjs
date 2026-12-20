@@ -108,8 +108,8 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   const elements = new Map();
   const element = (id) => {
     if (!elements.has(id)) elements.set(id, {
-      value: id === "#count-increment" ? "1" : id === "#score-top" || id === "#score-bottom" ? "4" : id === "#playback-delay" ? "2" : id === "#replay-fade" ? "30" : "",
-      checked: ["#retain-playback", "#evolve"].includes(id), textContent: "", dataset: {}, validity: { valid: true }, style: { setProperty() {} },
+      value: id === "#score-top" || id === "#score-bottom" ? "4" : "",
+      checked: false, textContent: "", dataset: {}, validity: { valid: true }, style: { setProperty() {} },
       attributes: {},
       classList: { toggle(name, active) { this[name] = active; }, contains(name) { return this[name] ?? false; } },
       addEventListener(event, fn) { this[event] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
@@ -209,7 +209,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
   return app;
 }
 
-test("replaying a tune uses the configurable fade on the previous playback", async () => {
+test("replaying a tune fades the previous playback over 30 ms", async () => {
   const app = page("http://localhost/?mode=clock");
   await app.player.unlock();
   await flush();
@@ -218,14 +218,6 @@ test("replaying a tune uses the configurable fade on the previous playback", asy
   assert.equal(app.player.fade, 0.03);
   assert.equal(app.player.plays, 2);
 
-  const fade = app.element("#replay-fade");
-  for (const milliseconds of [75, 0]) {
-    fade.value = String(milliseconds);
-    fade.change();
-    await click(); await flush();
-    assert.equal(app.player.fade, milliseconds / 1000);
-    assert.equal(app.player.playing, true);
-  }
 });
 
 test("pressing the Clock chord plays it independently until the matching release", async () => {
@@ -312,11 +304,9 @@ test("slow Clock coalesces ticks, displays completed work and survives blocked h
   assert.equal(counts().length, 4);
 });
 
-test("skip ends a long silent tune once and a failed preview cannot stop Count", async () => {
-  const app = page(undefined, 86400); await flush();
-  const stale = app.timers.find(i => i.name === "finish");
-  app.element("#skip-phrase").click(); await flush();
-  stale.fn(); await flush();
+test("a failed preview cannot stop Count", async () => {
+  const app = page(); await flush();
+  app.timers.find(i => i.name === "finish").fn(); await flush();
   assert.equal(app.timers.filter(i => i.delay === 2000).length, 1);
   app.fail = "preview_truename";
   app.timers.at(-1).fn(); await flush();
@@ -324,12 +314,12 @@ test("skip ends a long silent tune once and a failed preview cannot stop Count",
   app.fail = null;
   app.timers.at(-1).fn(); await flush();
   assert.equal(app.element("#count-value").value, "44");
-  assert.equal(app.timers.at(-1).delay, (86400 + 0.05) * 1000);
+  assert.ok(Math.abs(app.timers.at(-1).delay - 150) < 1);
 });
 
 test("a Clock type change keeps the delay after the current tune", async () => {
   const app = page("http://localhost/?mode=clock"); await flush();
-  app.element("#skip-phrase").click(); await flush();
+  app.timers.find(i => i.name === "finish").fn(); await flush();
   app.element("#type").value = "int";
   app.element("#type").change(); await flush();
   const previews = () => app.calls.filter(i => i.action === "preview_truename").length;
@@ -359,7 +349,7 @@ test("Type changes preserve the exact count and pending requests cannot start st
   assert.equal(app.element("#count-value").value, "123456789012345678901234567890");
   assert.equal(app.calls.filter((i) => i.action === "count").at(-1).payload.type_name, "cards");
 });
-test("mode changes let audio finish and retain or clear its snapshot according to Settings", async () => {
+test("mode changes let audio finish and retain its score", async () => {
   const app = page("http://localhost/?mode=name"); await flush();
   app.element("#sound-toggle").click();
   app.switch("count"); await flush();
@@ -375,9 +365,6 @@ test("mode changes let audio finish and retain or clear its snapshot according t
   app.player.finish(); await flush();
   assert.equal(app.element("#playback-status").textContent, "Last played");
   assert.equal(app.element("#playing-name").textContent, name);
-  app.element("#retain-playback").checked = false;
-  app.element("#retain-playback").change();
-  assert.equal(app.element("#playing-name").textContent, "");
 });
 test("Count resumes on return without overlapping the finishing tune", async () => {
   const app = page("http://localhost/?mode=name"); await flush();
@@ -402,7 +389,7 @@ test("Name accepts truenames and Back restores mode, type and exact index", asyn
   assert.equal(app.url.searchParams.get("value").trim(), "cards: the");
   app.load("http://localhost/?mode=count&type=cards&index=999999999999999999999&inc=7"); await flush();
   assert.equal(app.element("#count-value").value, "999999999999999999999");
-  assert.equal(app.element("#count-increment").value, "7");
+  assert.equal(app.url.searchParams.get("inc"), "7");
   assert.equal(app.element("#mode-toggle").textContent, "Count");
   assert.equal(app.element("#source-name").textContent, "the");
 });
@@ -412,10 +399,6 @@ test("Count advances before audio is unlocked and mute only changes the volume",
   assert.ifError(app.error);
   assert.equal(app.player.volume, 0);
   assert.equal(app.player.evolving, true);
-  app.element("#evolve").checked = false;
-  app.element("#evolve").change();
-  assert.equal(app.player.evolving, false);
-  assert.equal(app.player.volume, 0);
   assert.equal(app.player.plays, 0);
   app.timers.find((i) => Math.abs(i.delay - 150) < 1).fn(); await flush();
   app.timers.find((i) => i.delay === 2000).fn(); await flush();
@@ -524,7 +507,7 @@ test("the muted Clock highlights notes before audio unlock and freezes the highl
   app.tick(); await flush();
   app.frame(200);
   assert.equal(app.highlights.at(-1), 0.4);
-  app.element("#skip-phrase").click(); await flush();
+  app.timers.filter(i => i.name === "finish" && !i.canceled).at(-1).fn(); await flush();
   assert.equal(app.highlights.at(-1), null);
 });
 
@@ -677,16 +660,14 @@ for (const mode of ["clock", "count", "name"]) test(`${mode} URL applies its lay
   configure({ types: { int: "Integer" }, words: ["the", "of", "and"] });
   await flush();
   assert.equal(app.element("#type").value, "int");
-  assert.equal(app.element("#count-increment").value, "7");
+  assert.equal(app.url.searchParams.get("inc"), "7");
   if (mode === "name") assert.equal(app.element("#typed").textContent.trim(), "the");
   assert.ok(app.calls.length > 0);
 });
 
-for (const seconds of [0, 0.627, 2.5]) test(`Clock finishes a tune, waits ${seconds}s, then selects the next whole second`, async () => {
+test("Clock finishes a tune, waits two seconds, then selects the next whole second", async () => {
   const app = page("http://localhost/?mode=clock", 10);
   app.elapse(250 - app.date.getMilliseconds());
-  app.element("#playback-delay").value = String(seconds);
-  app.element("#playback-delay").change();
   await flush();
   const previews = () => app.calls.filter(i => i.action === "preview_truename").length;
   assert.equal(previews(), 1, "First tune starts without waiting for a boundary");
@@ -694,7 +675,7 @@ for (const seconds of [0, 0.627, 2.5]) test(`Clock finishes a tune, waits ${seco
   assert.equal(previews(), 1, "Second ticks cannot interrupt a long tune");
   app.elapse(123);
   app.timers.find(i => i.name === "finish").fn(); await flush();
-  const next = Math.floor((app.date.getTime() + seconds * 1000) / 1000) * 1000 + 1000;
+  const next = Math.floor((app.date.getTime() + 2000) / 1000) * 1000 + 1000;
   app.elapse(next - 1 - app.date.getTime());
   app.tick(); await flush();
   assert.equal(previews(), 1, "No playback before the next new second after the delay");
@@ -704,15 +685,13 @@ for (const seconds of [0, 0.627, 2.5]) test(`Clock finishes a tune, waits ${seco
   assert.equal(app.calls.filter(i => i.action === "count").at(-1).payload.source_value, clockReading(new Date(next)).value);
 });
 
-test("Count uses the same configurable delay after completion", async () => {
-  const app = page(); await flush();
-  app.element("#playback-delay").value = "3.5";
-  app.element("#playback-delay").change();
+test("Count waits two seconds and preserves the increment in an existing link", async () => {
+  const app = page("http://localhost/?mode=count&index=42&inc=7"); await flush();
   app.timers.find(i => i.name === "finish").fn(); await flush();
-  assert.ok(app.timers.some(i => i.delay === 3500));
+  assert.ok(app.timers.some(i => i.delay === 2000));
   assert.equal(app.element("#count-value").value, "42");
-  app.timers.find(i => i.delay === 3500).fn(); await flush();
-  assert.equal(app.element("#count-value").value, "43");
+  app.timers.find(i => i.delay === 2000).fn(); await flush();
+  assert.equal(app.element("#count-value").value, "49");
 });
 
 test("entering Clock lets an existing tune finish before the shared delay", async () => {

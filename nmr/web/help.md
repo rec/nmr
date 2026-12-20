@@ -22,14 +22,13 @@ matching type. Finite types wrap.
 
 ## Count and Clock
 
-Count shows the current integer index's truename below the number. It plays, waits the
-Delay between tunes (s), and increments continuously, including while muted.
-Set the increment in Settings.
-The delay defaults to two seconds and is shared with Clock. Clock generates its
-index from Time or DateTime and decodes it within the selected Type, or globally.
+Count shows the current integer index's truename below the number. It plays,
+waits two seconds, then advances by one unless the link specifies an increment.
+It keeps counting while muted. Clock generates its index from the current UTC
+date and time and decodes it within the selected Type, or globally.
 Clock plays the first tune immediately, lets it finish, waits the shared delay,
 then plays the tune for the next new whole second. The display keeps updating
-each second. Time only and Display UTC are in Settings.
+each second. Use Display UTC in Sound to show the timestamp in UTC.
 Entering Clock selects All types. The current index's truename appears above
 the date and time. Click the truename to open its page. You can
 select a specific Type afterward.
@@ -47,23 +46,21 @@ shows the melody that plays. Press a chord to hear it over the current tune.
 It sounds for at least one beat and sustains while held.
 The notes stay highlighted while the displayed chord is sounding.
 Changing mode or Type lets the current tune finish.
-Clicking the tune score again fades out the current playback as it restarts.
-Replay fade in Settings defaults to 30 ms. Set it to 0 for an immediate stop.
-Choose **Skip current tune**
-in Settings to end a long phrase, including a silent preview. Unmuting during
-a silent preview enables sound for the next tune. Keep last played music controls
-whether the last name and score remain visible after playback.
+Clicking the tune score again fades out the current playback over 30 ms as it
+restarts. Unmuting during a silent preview enables sound for the next tune.
+The last score remains visible after playback ends.
 
-Settings also contains volume, root, position, time signature, and highlight color.
+Open **Sound** with the note icon to adjust volume, root, time signature,
+or highlight color. Volume starts at −3 dB.
 The play/pause icon to the left of mute freezes Clock, Count, and their audio.
 It starts running. Resume catches Clock up to the current time and continues
 Count from its paused number. It is hidden in Name mode. Mute stays independent.
-Evolve is on by default. It shifts the mix of odd and even harmonics over a
+The sound shifts the mix of odd and even harmonics over a
 12-second cycle, even during held notes. The fundamental and overall harmonic
 energy stay steady instead of fading the bright part of the sound in and out.
 Slower changes move the stereo position and a quiet short echo across tunes.
 Note timings and volume envelopes stay the
-same; the echo adds a short tail. Switch Evolve off for a fixed triangle-like tone.
+same. The echo adds a short tail.
 ## Sharing
 
 To share a fixed value from Clock, click the truename and copy the page address.

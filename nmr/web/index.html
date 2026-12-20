@@ -28,10 +28,11 @@
           <path class="sound-off" d="m16 9 6 6m0-6-6 6" />
         </svg>
       </button>
-      <button id="settings-toggle" type="button" popovertarget="settings-panel" aria-label="Settings" title="Settings">
+      <button id="settings-toggle" type="button" popovertarget="settings-panel" aria-label="Sound" title="Sound">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m9.5 3-.5 2a8 8 0 0 0-1.5.9l-2-.6L3 9.6 4.5 11a8 8 0 0 0 0 2L3 14.4l2.5 4.3 2-.6A8 8 0 0 0 9 19l.5 2h5l.5-2a8 8 0 0 0 1.5-.9l2 .6 2.5-4.3-1.5-1.4a8 8 0 0 0 0-2L21 9.6l-2.5-4.3-2 .6A8 8 0 0 0 15 5l-.5-2Z" />
-          <circle cx="12" cy="12" r="3" />
+          <path d="M10 18V5l9-2v13" />
+          <ellipse cx="7" cy="18" rx="3" ry="2.5" />
+          <ellipse cx="16" cy="16" rx="3" ry="2.5" />
         </svg>
       </button>
       <button id="help-toggle" type="button" popovertarget="help-panel" aria-label="Help" title="Help">
@@ -42,30 +43,22 @@
         </svg>
       </button>
       <section id="help-panel" popover aria-label="Help">Loading help…</section>
-      <div id="settings-panel" popover aria-label="Settings">
-        <h2>Settings</h2>
-        <button type="button" id="skip-phrase">Skip current tune</button>
-        <label class="settings-row">Evolve <input id="evolve" type="checkbox" checked /></label>
-        <label class="settings-row">Keep last played music <input id="retain-playback" type="checkbox" checked /></label>
-        <label class="settings-row">Time only <input id="clock-time-only" type="checkbox" /></label>
-        <label class="settings-row">Display UTC <input id="clock-display-utc" type="checkbox" /></label>
-        <label class="settings-row">Delay between tunes (s)
-          <input id="playback-delay" type="number" min="0" step="any" value="2" required />
-        </label>
-        <label class="settings-row">Replay fade (ms)
-          <input id="replay-fade" type="number" min="0" step="any" value="30" required />
-        </label>
-        <label class="settings-row">Playing note color <input id="score-highlight-color" type="color" value="#ffa500" /></label>
-        <div class="settings-row">
-          <label for="count-increment">Increment</label>
-          <input id="count-increment" type="text" inputmode="numeric" pattern="[0-9]+" value="1" autocomplete="off" spellcheck="false" />
-        </div>
+      <div id="settings-panel" popover aria-label="Sound">
+        <h2>Sound</h2>
         <label for="volume-level">Volume</label>
-        <div class="volume-slider">
-          <input id="volume-level" type="range" min="0" max="120" step="1" value="100" autofocus />
-          <span class="volume-reference" title="100" aria-hidden="true"></span>
+        <div class="volume-control">
+          <input id="volume-level" type="range" min="-106" max="14" step="1" value="-3" aria-valuetext="−3 dB" autofocus />
+          <output id="volume-value" for="volume-level">−3 dB</output>
+          <div class="volume-scale" aria-hidden="true">
+            <span style="--tick: 0%">−∞</span>
+            <span style="--tick: 38.333%">−60</span>
+            <span style="--tick: 63.333%">−30</span>
+            <span style="--tick: 88.333%">0</span>
+            <span style="--tick: 100%">+14</span>
+          </div>
         </div>
-        <output id="volume-value" for="volume-level">100</output>
+        <label class="settings-row">Display UTC <input id="clock-display-utc" type="checkbox" /></label>
+        <label class="settings-row">Playing note color <input id="score-highlight-color" type="color" value="#ffa500" /></label>
         <div class="settings-row">
           <label for="score-top">Time signature</label>
           <div class="time-signature">
@@ -87,13 +80,6 @@
               <option value="54">F#</option><option value="55">G</option>
               <option value="56">G#</option><option value="57">A</option>
               <option value="58">A#</option><option value="59">B</option>
-            </select>
-          </label>
-          <label class="settings-row">Position
-            <select id="tune-position">
-              <option value="start">start</option>
-              <option value="middle" selected>middle</option>
-              <option value="end">end</option>
             </select>
           </label>
         </div>

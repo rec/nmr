@@ -24,13 +24,7 @@ const clockHours = document.querySelector("#clock-hours");
 const sourceName = document.querySelector("#source-name");
 const sound = document.querySelector("#sound-toggle");
 const pause = document.querySelector("#pause-toggle");
-const increment = document.querySelector("#count-increment");
-const delay = document.querySelector("#playback-delay");
-const replayFadeInput = document.querySelector("#replay-fade");
-const timeOnly = document.querySelector("#clock-time-only");
 const displayUTC = document.querySelector("#clock-display-utc");
-const retain = document.querySelector("#retain-playback");
-const evolve = document.querySelector("#evolve");
 const playingName = document.querySelector("#playing-name");
 const playbackStatus = document.querySelector("#playback-status");
 const objectName = document.querySelector("#object-name-row");
@@ -46,8 +40,9 @@ let paused = false;
 let clockSnapshot = null;
 let resumeAtMs = null;
 let nextPhraseEpochSecond = null;
-let playbackDelay = Number(delay.value) * 1000;
-let replayFade = Number(replayFadeInput.value) / 1000;
+const playbackDelay = 2000;
+const replayFade = 0.03;
+let increment = 1n;
 let mode = "clock";
 let permalink = null;
 let editor;
@@ -117,11 +112,11 @@ const display = new ValueDisplay(document.querySelector("#value-display"), (acti
 new ResizeObserver(fitValueText).observe(display.container);
 const runner = new CountRunner(playCurrent, () => {
   if (mode !== "count") return;
-  countInput.value = String(BigInt(countInput.value) + BigInt(increment.value));
+  countInput.value = String(BigInt(countInput.value) + increment);
   refresh();
 }, report, () => playbackDelay);
 player?.setVolume(0, 0);
-player?.setEvolution(evolve.checked);
+player?.setEvolution(true);
 
 function report(error) { message.textContent = error.message; console.error(error); }
 function clearObject() {
@@ -153,8 +148,7 @@ function updatePlaybackStatus() {
 function finishPlayback() {
   tuneActive = false;
   manualPlayback = false;
-  if (retain.checked || permalink) updatePlaybackStatus();
-  else clearPlayback();
+  updatePlaybackStatus();
 }
 function displayedTruename(name) {
   const colon = name.lastIndexOf(":");
@@ -189,7 +183,7 @@ function permalinkHref(value) {
 function writeURL(push = false) {
   if (permalink || (mode === "name" && rejectedName !== null)) return;
   const url = new URL(window.location.href);
-  url.search = new URLSearchParams({ mode, type: type.value, index: countInput.value || "0", inc: increment.value || "1" });
+  url.search = new URLSearchParams({ mode, type: type.value, index: countInput.value || "0", inc: String(increment) });
   if (mode === "name") {
     url.searchParams.set("value", editor.prefix + editor.typed);
     if (editor.current) url.searchParams.set("partial", "1");
@@ -211,7 +205,7 @@ function refresh(push = false, reading = null) {
   if (mode === "clock" && resumeAtMs !== null) return;
   if (mode === "clock") {
     pendingPush ||= push;
-    reading ||= paused && clockSnapshot || clockReading(new Date(), timeOnly.checked, displayUTC.checked);
+    reading ||= paused && clockSnapshot || clockReading(new Date(), false, displayUTC.checked);
     if (clockBusy) {
       latestReading = reading;
       return;
@@ -455,7 +449,7 @@ function activate(push = false) {
   updatePlaybackStatus();
   if (player && paused) (mode === "name" ? player.unlock() : player.context.suspend()).then(updatePlaybackStatus).catch(report);
   refresh(push);
-  if (mode === "count" && ready && !paused && increment.value && increment.validity.valid) runner.start();
+  if (mode === "count" && ready && !paused) runner.start();
 }
 function readURL() {
   const url = new URL(window.location.href);
@@ -477,8 +471,7 @@ function readURL() {
   const index = query.get("index") || "0";
   countInput.value = /^[0-9]+$/.test(index) ? index : "0";
   const inc = query.get("inc") || "1";
-  increment.value = /^[0-9]+$/.test(inc) && BigInt(inc) > 0n ? inc : "1";
-  increment.setCustomValidity("");
+  increment = /^[0-9]+$/.test(inc) ? BigInt(inc) || 1n : 1n;
   if (editor) {
     const value = query.get("value") || "";
     rejectedName = editor.load(value, query.get("partial") === "1") ? null : value;
@@ -535,7 +528,7 @@ async function playChord(events, press) {
       soundingChord = null;
       if (container) updateChordHighlight(container);
     });
-    chordPlayer.setEvolution(evolve.checked);
+    chordPlayer.setEvolution(true);
   }
   if (muted) setMuted(false);
   await chordPlayer.unlock();
@@ -562,7 +555,6 @@ function stopTune(fade = 0) {
   silentWait?.finish();
   if (player?.playing) player.stop(fade);
 }
-document.querySelector("#skip-phrase").addEventListener("click", () => stopTune());
 for (const type of ["pointerdown", "keydown", "click"]) {
   playTuneButton.addEventListener(type, (event) => {
     if (shownTune?.music.kind === "chord") {
@@ -604,29 +596,24 @@ pause.addEventListener("click", () => {
       silentWait?.resume();
       player?.unlock().then(updatePlaybackStatus).catch(report);
       if (runner.running) runner.resume();
-      else if (increment.value && increment.validity.valid && /^[0-9]+$/.test(countInput.value)) runner.start();
+      else if (/^[0-9]+$/.test(countInput.value)) runner.start();
     }
   }
   updatePlaybackStatus();
 });
-retain.addEventListener("change", () => { if (!retain.checked && !tuneActive) clearPlayback(); });
-evolve.addEventListener("change", () => {
-  player?.setEvolution(evolve.checked);
-  chordPlayer?.setEvolution(evolve.checked);
-});
 color.addEventListener("input", () => workspace.style.setProperty("--playing-note-color", color.value));
-for (const input of [countInput, increment]) {
-  let accepted = input.value;
-  input.addEventListener("beforeinput", (event) => { accepted = input.value; if (event.data && /[^0-9]/.test(event.data)) event.preventDefault(); });
-  input.addEventListener("input", () => {
-    if (/[^0-9]/.test(input.value)) input.value = accepted;
-    accepted = input.value;
-    increment.setCustomValidity(!increment.value || BigInt(increment.value) === 0n ? "Increment must be positive." : "");
-    if (mode === "count") runner.stop();
-    refresh();
-    if (mode === "count" && !paused && increment.value && increment.validity.valid && /^[0-9]+$/.test(countInput.value)) runner.start();
-  });
-}
+let acceptedCount = countInput.value;
+countInput.addEventListener("beforeinput", (event) => {
+  acceptedCount = countInput.value;
+  if (event.data && /[^0-9]/.test(event.data)) event.preventDefault();
+});
+countInput.addEventListener("input", () => {
+  if (/[^0-9]/.test(countInput.value)) countInput.value = acceptedCount;
+  acceptedCount = countInput.value;
+  if (mode === "count") runner.stop();
+  refresh();
+  if (mode === "count" && !paused && /^[0-9]+$/.test(countInput.value)) runner.start();
+});
 function nameKey(key) {
   if (!editor) return;
   if (rejectedName !== null) {
@@ -658,16 +645,10 @@ nameField.addEventListener("paste", (event) => {
   rejectedName = null;
   refresh();
 });
-delay.addEventListener("change", () => {
-  if (delay.validity.valid) playbackDelay = Number(delay.value) * 1000;
-});
-replayFadeInput.addEventListener("change", () => {
-  if (replayFadeInput.validity.valid) replayFade = Number(replayFadeInput.value) / 1000;
-});
-for (const input of [scoreTop, scoreBottom, timeOnly, displayUTC]) input.addEventListener("change", () => {
+for (const input of [scoreTop, scoreBottom, displayUTC]) input.addEventListener("change", () => {
   if (scoreTop.validity.valid) refresh();
 });
-for (const input of [document.querySelector("#tune-root"), document.querySelector("#tune-position")]) input.addEventListener("change", () => refresh());
+document.querySelector("#tune-root").addEventListener("change", () => refresh());
 window.addEventListener("popstate", readURL);
 function scheduleClock() {
   clearTimeout(clockTimer);
@@ -683,7 +664,7 @@ function tick() {
       silentWait?.resume();
       player?.unlock().then(updatePlaybackStatus).catch(report);
     }
-    const reading = clockReading(new Date(), timeOnly.checked, displayUTC.checked);
+    const reading = clockReading(new Date(), false, displayUTC.checked);
     refresh(false, reading);
   }
 }

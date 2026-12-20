@@ -393,14 +393,13 @@ vocabulary completion with Space, Left/Right, and Up/Down. Select a Type to edit
 a short name, or select All types for full names.
 
 Count continuously iterates an exact nonnegative integer. It plays the current index,
-waits the configurable delay after the tune finishes, increments, and plays again.
-Delay between tunes (s) defaults to two seconds and is shared with Clock. Increment
-is a compact positive-integer setting in Settings. Changing Type preserves the
+waits two seconds after the tune finishes, increments, and plays again.
+Count advances by one unless its link specifies an increment. Changing Type preserves the
 index and decodes it in the selected type. Finite types wrap using the codecs'
 existing browsing rules; the source index is preserved.
 
-Clock derives an index relative to Time or DateTime, controlled by Time only in
-Settings. Entering Clock selects All types by default. It decodes that index
+Clock derives an index from the current UTC date and time. Entering Clock
+selects All types by default. It decodes that index
 globally under All types or within the selected
 Type otherwise, including non-temporal types. Display UTC affects presentation;
 the source uses UTC. Clock plays its first tune immediately. After each tune
@@ -426,23 +425,21 @@ types play short names, and All types plays full names. Highlighting defaults
 to orange.
 The current tune finishes when mode or Type changes. The speaker button starts
 muted and toggles sound without stopping Count or Clock progression.
-Clicking the tune score again fades out the old playback as it restarts.
-**Replay fade (ms)** in Settings defaults to 30. Set it to 0 for an immediate stop.
-Keep last played music in Settings is enabled by default; disabling it
-clears the name and score at playback end while reserving their space.
+Clicking the tune score again fades out the old playback over 30 ms as it
+restarts. The last score remains visible after playback ends.
 
-Settings also contains volume, root, position, time signature, and playing-note
-color. Existing playback, notation, and codec work limits still apply and are
+Open **Sound** with the note icon to set the volume, root, time signature,
+playing-note color, or UTC display. Volume starts at −3 dB on a scale
+referenced to level 106. Existing playback, notation, and codec work limits are
 reported in the status region. VexFlow and its licensed fonts are bundled locally.
 
-Evolve is enabled by default. The fundamental and total harmonic energy stay
+The fundamental and total harmonic energy stay
 steady while a 12-second cycle shifts the harmonic mix between odd and even
 harmonics, including during held notes.
 Slower native modulation varies stereo position and a quiet 190 ms echo across
 tune boundaries. Note pitches, onsets, durations, and volume envelopes
 are unchanged. Echo tails can continue after a note ends; mute silences the
-effects as well as the notes. Disabling Evolve smoothly bypasses the effects and
-returns to a fixed triangle-like tone, including during the current note.
+effects as well as the notes.
 
 The play/pause icon to the left of mute starts in the running state. Pausing
 freezes Clock and Count and suspends the current audio. Resuming Clock catches
@@ -458,10 +455,9 @@ Opening or reloading a link sends the query to the host. The worker processes
 edits locally, and cold starts download runtime assets. Use the installed CLI
 to decode offline.
 
-Settings are kept in memory for the current page session.
+Sound settings are kept in memory for the current page session.
 
-Use **Skip current tune** in Settings to end a long phrase. If you unmute
-during a silent preview, sound starts with the next phrase. A local rebuild
+If you unmute during a silent preview, sound starts with the next phrase. A local rebuild
 leaves the hosted site unchanged.
 
 ## Python library

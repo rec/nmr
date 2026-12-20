@@ -85,12 +85,15 @@ const { chromium } = require("playwright");
       }));
       await page.goBack();
       assert.equal(await page.locator("#mode-toggle").textContent(), "Name");
-      await page.getByRole("button", { name: "Settings", exact: true }).click();
-      assert.equal(await page.locator("#retain-playback").isChecked(), true);
-      assert.equal(await page.locator("#evolve").isChecked(), true);
-      await page.locator("#evolve").uncheck();
-      await page.locator("#evolve").check();
-      assert.equal(await page.locator("#settings-panel #count-increment").count(), 1);
+      await page.getByRole("button", { name: "Sound", exact: true }).click();
+      const volume = page.getByRole("slider", { name: "Volume", exact: true });
+      assert.equal(await volume.inputValue(), "-3");
+      assert.equal(await page.locator("#volume-value").textContent(), "−3 dB");
+      assert.ok(await volume.evaluate((input) => {
+        const slider = input.getBoundingClientRect();
+        const readout = document.querySelector("#volume-value").getBoundingClientRect();
+        return slider.right <= readout.left && Math.abs(slider.top + slider.height / 2 - readout.top - readout.height / 2) < 1;
+      }));
     }
     assert.deepEqual(errors, []);
     console.log("Unified page browser checks passed at desktop and mobile widths.");
