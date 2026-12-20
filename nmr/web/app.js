@@ -74,6 +74,7 @@ let ready = false;
 let player;
 let chordPlayer;
 let chordPress;
+let soundingChord;
 try {
   player = new TunePlayer(() => {
     highlightScore(score, null, playingBpm);
@@ -112,7 +113,7 @@ const display = new ValueDisplay(document.querySelector("#value-display"), (acti
       report(error);
     }
   });
-}, pressChord);
+}, (chord, event) => pressChord(chord, event, display.container));
 new ResizeObserver(fitValueText).observe(display.container);
 const runner = new CountRunner(playCurrent, () => {
   if (mode !== "count") return;
@@ -125,6 +126,7 @@ player?.setEvolution(evolve.checked);
 function report(error) { message.textContent = error.message; console.error(error); }
 function clearObject() {
   display.clear();
+  setDisplayedChord(display.container);
   objectName.textContent = "";
   sourceName.textContent = "";
   sourceName.removeAttribute("href");
@@ -136,6 +138,7 @@ function clearPlayback() {
   playTuneButton.disabled = true;
   playingName.textContent = "";
   score.replaceChildren();
+  setDisplayedChord(score);
   updatePlaybackStatus();
 }
 function updatePlaybackStatus() {
@@ -272,6 +275,7 @@ function refresh(push = false, reading = null) {
       else permalinkIndex.setAttribute("href", permalinkHref(result.index));
     }
     display.show(result.display);
+    setDisplayedChord(display.container, result.display);
     objectName.textContent = showObjectName ? `Object name · ${canonical}` : "";
     fitValueText();
     if (mode === "clock" || (permalink && !["chess", "go"].includes(result.display?.kind))) {
@@ -342,6 +346,7 @@ function showTune(tune) {
   score.replaceChildren();
   if (music.score) drawScore(score, music.score);
   else score.textContent = music.score_error || "";
+  setDisplayedChord(score, music);
   const label = music.kind === "chord" ? "Play this chord" : "Play this tune";
   playTuneButton.setAttribute("aria-label", label);
   playTuneButton.title = label;
@@ -499,7 +504,15 @@ function setMuted(value) {
   player?.setVolume(muted ? 0 : 1, 0.02);
   chordPlayer?.setVolume(muted ? 0 : 1, 0.02);
 }
-function pressChord(events, event) {
+function setDisplayedChord(container, value) {
+  container.dataset.chord = value?.kind === "chord" ? value.value : "";
+  updateChordHighlight(container);
+}
+function updateChordHighlight(container) {
+  container.classList.toggle("playing-chord",
+    soundingChord?.container === container && soundingChord.value === container.dataset.chord);
+}
+function pressChord(chord, event, container) {
   const { type, pointerId, key } = event;
   if (type === "pointerdown") {
     if (event.button !== 0) return;
@@ -511,19 +524,25 @@ function pressChord(events, event) {
     if (event.repeat) return;
   } else if (event.detail !== 0) return;
 
-  const press = { key: pointerId ?? key, released: type === "click", started: false };
+  const press = { key: pointerId ?? key, released: type === "click", started: false, container, value: chord.value };
   chordPress = press;
-  playChord(events, press).catch(report);
+  playChord(chord.playback, press).catch(report);
 }
 async function playChord(events, press) {
   if (!chordPlayer) {
-    chordPlayer = new TunePlayer();
+    chordPlayer = new TunePlayer(() => {
+      const container = soundingChord?.container;
+      soundingChord = null;
+      if (container) updateChordHighlight(container);
+    });
     chordPlayer.setEvolution(evolve.checked);
   }
   if (muted) setMuted(false);
   await chordPlayer.unlock();
   if (press !== chordPress) return;
   chordPlayer.play(events, { held: true });
+  soundingChord = press;
+  updateChordHighlight(press.container);
   press.started = true;
   if (press.released) chordPlayer.release();
   updatePlaybackStatus();
@@ -547,7 +566,7 @@ document.querySelector("#skip-phrase").addEventListener("click", () => stopTune(
 for (const type of ["pointerdown", "keydown", "click"]) {
   playTuneButton.addEventListener(type, (event) => {
     if (shownTune?.music.kind === "chord") {
-      if (!playTuneButton.disabled) pressChord(shownTune.music.playback, event);
+      if (!playTuneButton.disabled) pressChord(shownTune.music, event, score);
     } else if (type === "click") replayTune().catch(report);
   });
 }
@@ -595,7 +614,7 @@ evolve.addEventListener("change", () => {
   player?.setEvolution(evolve.checked);
   chordPlayer?.setEvolution(evolve.checked);
 });
-color.addEventListener("input", () => score.style.setProperty("--playing-note-color", color.value));
+color.addEventListener("input", () => workspace.style.setProperty("--playing-note-color", color.value));
 for (const input of [countInput, increment]) {
   let accepted = input.value;
   input.addEventListener("beforeinput", (event) => { accepted = input.value; if (event.data && /[^0-9]/.test(event.data)) event.preventDefault(); });

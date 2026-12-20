@@ -95,9 +95,10 @@ test("Color displays a swatch beside its exact hex value", () => display((view, 
 
 test("a chord is clickable even if its notation is unavailable", () => display((view, root, actions, chords) => {
   const playback = [{ pitch: 60, onset: 0, duration: 0.5 }, { pitch: 67, onset: 0, duration: 0.5 }];
-  view.show({ kind: "chord", value: "C4 G4", score_error: "Notation unavailable", playback });
+  const chord = { kind: "chord", value: "C4 G4", score_error: "Notation unavailable", playback };
+  view.show(chord);
   root.all().find((i) => i.attributes["aria-label"] === "Play chord").click();
-  assert.deepEqual(chords, [playback]);
+  assert.deepEqual(chords, [chord]);
   assert.deepEqual(actions, []);
 }));
 

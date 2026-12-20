@@ -111,6 +111,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       value: id === "#count-increment" ? "1" : id === "#score-top" || id === "#score-bottom" ? "4" : id === "#playback-delay" ? "2" : id === "#replay-fade" ? "30" : "",
       checked: ["#retain-playback", "#evolve"].includes(id), textContent: "", dataset: {}, validity: { valid: true }, style: { setProperty() {} },
       attributes: {},
+      classList: { toggle(name, active) { this[name] = active; }, contains(name) { return this[name] ?? false; } },
       addEventListener(event, fn) { this[event] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
       removeAttribute(name) { delete this.attributes[name]; },
       querySelector(selector) { return selector === ".value-text" ? null : element(id + " " + selector); },
@@ -165,7 +166,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       if (app.fail === action) return Promise.reject(new Error("preview failed"));
       const result = action === "preview_truename" ? { playback: [{ onset: 0, duration }], score: { value: payload.value } }
         : action.endsWith("_action") ? app.actionResult
-        : { index: action === "recognize" || payload.source_type ? "123" : payload.value, truename: app.sourceTruename ?? "the", browsed: app.object ?? { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: app.object?.type ?? "text" } };
+        : { index: action === "recognize" || payload.source_type ? "123" : payload.value, truename: app.sourceTruename ?? "the", browsed: app.object ?? { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: app.object?.type ?? "text", value: app.object?.value } };
       if (hold === action) return new Promise((resolve) => { app.release = () => resolve(result); });
       return Promise.resolve(result);
     },
@@ -229,6 +230,7 @@ test("replaying a tune uses the configurable fade on the previous playback", asy
 
 test("pressing the Clock chord plays it independently until the matching release", async () => {
   const app = page("http://localhost/?mode=clock");
+  app.object = { type: "chord", value: "C4 E4" };
   await app.player.unlock();
   await flush();
   assert.equal(app.player.playing, true);
@@ -238,13 +240,16 @@ test("pressing the Clock chord plays it independently until the matching release
     { pitch: 64, onset: 0, duration: 1 / 3, gain: 0.5 },
   ];
 
-  app.clickChord(events, { type: "pointerdown", pointerId: 7, button: 0 });
+  const displayedChord = { value: app.object.value, playback: events };
+  const chordHighlighted = () => app.element("#value-display").classList.contains("playing-chord");
+  app.clickChord(displayedChord, { type: "pointerdown", pointerId: 7, button: 0 });
   await flush();
   const [tune, chord] = app.players;
   assert.equal(chord.events, events);
   assert.equal(chord.playing, true);
   assert.equal(chord.held, true);
   assert.equal(chord.released, undefined);
+  assert.equal(chordHighlighted(), true);
   assert.equal(app.element("#workspace").capturedPointer, 7);
   assert.equal(tune.playing, true);
   assert.equal(tune.plays, 1);
@@ -253,10 +258,20 @@ test("pressing the Clock chord plays it independently until the matching release
   assert.equal(chord.released, undefined);
   app.listeners.pointerup({ type: "pointerup", pointerId: 7 });
   assert.equal(chord.released, true);
-  app.clickChord(events, { type: "click", detail: 1 });
+  app.clickChord(displayedChord, { type: "click", detail: 1 });
   assert.equal(chord.plays, 1);
+  assert.equal(chordHighlighted(), true, "Releasing the button does not end the minimum beat");
+
+  app.object = { type: "chord", value: "C4 G4" };
+  app.tick(); await flush();
+  assert.equal(chordHighlighted(), false, "A new reading has a different chord");
+  app.object = { type: "chord", value: "C4 E4" };
+  app.tick(); await flush();
+  assert.equal(chordHighlighted(), true);
+
   chord.finish();
   await flush();
+  assert.equal(chordHighlighted(), false);
   assert.equal(tune.playing, true);
   assert.equal(app.element("#playback-status").textContent, "Playing");
 });
