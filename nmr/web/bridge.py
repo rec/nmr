@@ -250,6 +250,7 @@ def recognize(request_json: str) -> str:
                     else:
                         value = codec.label + ":" + bare
                 result = _engine.decode(value, browse=True)
+                response["index"] = format(Decimal(_engine.truename_index(value)), "f")
                 response["browsed"] = result.model_dump()
                 response["display"] = request.display(result.type, result.value)
                 response["truename"] = value

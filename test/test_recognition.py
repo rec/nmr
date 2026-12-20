@@ -274,6 +274,7 @@ def test_truename_input_returns_its_browsed_object(value: str) -> None:
     )
     assert result["kind"] == "truename"
     assert result["browsed"] == Nmr().decode(value, browse=True).model_dump()
+    assert result["index"] == str(Nmr().truename_index(value))
 
 
 def test_truename_input_browses_unassigned_slots_instead_of_rejecting_them() -> None:
@@ -285,6 +286,7 @@ def test_truename_input_browses_unassigned_slots_instead_of_rejecting_them() -> 
     assert result["browsed"]["type"] == "int"
     assert result["browsed"]["value"] == "0"
     assert not result["browsed"]["canonical"]
+    assert result["index"] == "4"
 
 
 @pytest.mark.parametrize(

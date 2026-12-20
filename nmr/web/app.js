@@ -35,7 +35,7 @@ const playbackStatus = document.querySelector("#playback-status");
 const objectName = document.querySelector("#object-name-row");
 const score = document.querySelector("#playing-score");
 const playTuneButton = document.querySelector("#play-tune");
-const permalinkTitle = document.querySelector("#permalink-title");
+const permalinkIndex = document.querySelector("#permalink-index");
 const scoreTop = document.querySelector("#score-top");
 const scoreBottom = document.querySelector("#score-bottom");
 const color = document.querySelector("#score-highlight-color");
@@ -109,6 +109,9 @@ function clearObject() {
   display.clear();
   objectName.textContent = "";
   sourceName.textContent = "";
+  sourceName.removeAttribute("href");
+  permalinkIndex.textContent = "";
+  permalinkIndex.removeAttribute("href");
 }
 function clearPlayback() {
   shownTune = null;
@@ -150,6 +153,11 @@ function fitValueText() {
 }
 function settings() {
   return { ...presentation, time_signature: { top: scoreTop.value || "4", bottom: Number(scoreBottom.value) } };
+}
+function permalinkHref(value) {
+  const path = new URL(window.location.href).pathname;
+  const base = /^\/nmr(?:\/|$)/.test(path) ? "/nmr/" : "/";
+  return base + encodeURIComponent(value).replaceAll("%20", "+");
 }
 function writeURL(push = false) {
   if (permalink || (mode === "name" && rejectedName !== null)) return;
@@ -233,10 +241,11 @@ function refresh(push = false, reading = null) {
       clockDate.textContent = reading.displayDate;
       clockHours.textContent = reading.displayTime;
       clockTimeElement.dateTime = reading.value;
-      const path = new URL(window.location.href).pathname;
-      const base = /^\/nmr(?:\/|$)/.test(path) ? "/nmr/" : "/";
-      const href = base + encodeURIComponent(name).replaceAll("%20", "+");
-      sourceName.setAttribute("href", href);
+      sourceName.setAttribute("href", permalinkHref(name));
+    } else if (permalink) {
+      permalinkIndex.textContent = result.index;
+      if (permalink.action === "count") sourceName.setAttribute("href", permalinkHref(name));
+      else permalinkIndex.setAttribute("href", permalinkHref(result.index));
     }
     display.show(result.display);
     objectName.textContent = showObjectName ? `Object name · ${canonical}` : "";
@@ -385,12 +394,12 @@ function activate(push = false) {
   }
   runner.stop();
   workspace.dataset.mode = mode;
-  modeToggle.hidden = Boolean(permalink);
-  permalinkTitle.hidden = !permalink;
+  heading.hidden = Boolean(permalink);
+  permalinkIndex.hidden = !permalink;
+  permalinkIndex.removeAttribute("href");
   document.querySelector("#settings-controls").hidden = Boolean(permalink);
   type.hidden = Boolean(permalink);
   if (permalink) {
-    permalinkTitle.textContent = permalink.value;
     document.title = permalink.value;
   } else {
     document.title = "nmr";

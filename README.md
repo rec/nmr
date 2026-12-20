@@ -372,7 +372,8 @@ that builds the site. Conversion runs locally in a worker. The heading is a butt
 through **Clock**, **Count**, and **Name**. A fresh page starts in Clock.
 
 Open a fixed index at `/nmr/32342` or a truename at `/nmr/date:or+music`.
-These pages show the truename, object, and score. Click the score to play
+These pages show the truename, index, object, and score. The truename and
+index link to each other's pages. Click the score to play
 its tune. Static hosts need to serve the index page for these paths. The
 included Apache rules and Codex preview handle that routing.
 

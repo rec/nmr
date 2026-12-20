@@ -8,21 +8,25 @@ const source = fs.readFileSync(new URL("../nmr/web/app.js", import.meta.url), "u
 const runnerSource = fs.readFileSync(new URL("../nmr/web/count-runner.mjs", import.meta.url), "utf8").replaceAll("export class", "class");
 const flush = () => new Promise(setImmediate);
 
-for (const [path, title, action] of [
-  ["/32342", "32342", "count"],
-  ["/nmr/the+three+film", "the three film", "recognize"],
-  ["/nmr/date%3Aor+music", "date:or music", "recognize"],
-]) test(`the ${title} permalink shows a fixed object and plays only on request`, async () => {
+for (const [path, value, action, truename, index, nameLink, indexLink] of [
+  ["/32342", "32342", "count", "be grip", "32342", "/be+grip", undefined],
+  ["/nmr/the+three+film", "the three film", "recognize", "the three film", "123", undefined, "/nmr/123"],
+  ["/nmr/date%3Aor+music", "date:or music", "recognize", "date:or music", "123", undefined, "/nmr/123"],
+]) test(`the ${value} permalink shows a fixed object and plays only on request`, async () => {
   const address = `http://localhost${path}`;
   const app = page(address);
+  app.sourceTruename = truename;
   await flush();
   assert.equal(app.url.href, address);
-  assert.equal(app.element("#permalink-title").textContent, title);
-  assert.equal(app.element("#source-name").textContent, "the");
+  assert.equal(app.element("#workspace h1").hidden, true);
+  assert.equal(app.element("#source-name").textContent, truename);
+  assert.equal(app.element("#permalink-index").textContent, index);
+  assert.equal(app.element("#source-name").attributes.href, nameLink);
+  assert.equal(app.element("#permalink-index").attributes.href, indexLink);
   assert.equal(app.element("#value-display").textContent, "text");
-  assert.equal(app.element("#playing-score").textContent, "the");
+  assert.equal(app.element("#playing-score").textContent, truename);
   assert.deepEqual(app.calls.map((i) => i.action), [action, "preview_truename"]);
-  assert.equal(app.calls[0].payload.value, title);
+  assert.equal(app.calls[0].payload.value, value);
   assert.equal(app.player.plays, 0);
   assert.equal(app.timers.length, 0);
   assert.equal(app.highlights.length, 0);
@@ -120,7 +124,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       calls.push({ action, payload });
       if (app.fail === action) return Promise.reject(new Error("preview failed"));
       const result = action === "preview_truename" ? { playback: [{ onset: 0, duration }], score: { value: payload.value } }
-        : { index: payload.source_type ? "123" : payload.value, truename: app.sourceTruename ?? "the", browsed: { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: "text" } };
+        : { index: action === "recognize" || payload.source_type ? "123" : payload.value, truename: app.sourceTruename ?? "the", browsed: { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: "text" } };
       if (hold === action) return new Promise((resolve) => { app.release = () => resolve(result); });
       return Promise.resolve(result);
     },
