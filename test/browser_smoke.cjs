@@ -62,6 +62,7 @@ const { chromium } = require("playwright");
       assert.equal(await page.locator("#count-value").isVisible(), false);
       assert.ok(await page.locator("#clock-date").evaluate((i) => i.getBoundingClientRect().top === document.querySelector("#clock-hours").getBoundingClientRect().top));
       assert.ok(await page.locator("#source-name").evaluate((i) => parseFloat(getComputedStyle(i).fontSize) > parseFloat(getComputedStyle(document.querySelector("#clock-hours")).fontSize)));
+      assert.ok(await page.locator("#source-name").evaluate((i) => getComputedStyle(i).overflowY === "hidden" && i.scrollHeight <= i.clientHeight));
       assert.ok(await page.locator("#clock-time").evaluate((i) => i.getBoundingClientRect().bottom <= document.querySelector("#source-name").getBoundingClientRect().top));
       for (const field of ["#object-name-row", "#playing-name", "#playback-status"]) {
         assert.equal(await page.locator(field).isVisible(), false);
