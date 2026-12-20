@@ -370,7 +370,6 @@ requires a connection and a WebAssembly-capable modern browser. The project,
 chess library, and semantic-version library are bundled from the same installation
 that builds the site. Conversion runs locally in a worker. The heading is a button that cycles
 through **Clock**, **Count**, and **Name**. A fresh page starts in Clock.
-Click the date/time to alternate between the live time and its index.
 
 Open a fixed index at `/nmr/32342` or a truename at `/nmr/date:or+music`.
 These pages show the truename, object, and score. Click the score to play
@@ -407,9 +406,8 @@ The current object's bounded display supports chess moves and promotions, Go
 moves, Pass and Undo, card interchanges, and the bundled world map. Interactive
 changes work in Name and Count modes. Clock's object display is read-only.
 
-Clock shows the date and time on one line, with the current index's truename
-below it. To get the displayed value's canonical name, pause Clock and paste
-that truename into Name mode. In Count, copy **Object name** when it appears or
+Clock shows the current index's truename above the date and time. Click either
+line to open that truename's page. In Count, copy **Object name** when it appears or
 the truename below the number. In Name, copy **Object name**.
 
 The score highlights notes during playback, including while muted. Selected

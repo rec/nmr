@@ -21,8 +21,7 @@ const guessed = document.querySelector("#guessed");
 const clockTimeElement = document.querySelector("#clock-time");
 const clockDate = document.querySelector("#clock-date");
 const clockHours = document.querySelector("#clock-hours");
-const clockReadingButton = document.querySelector("#clock-reading");
-const clockCount = document.querySelector("#clock-count");
+const clockLink = document.querySelector("#clock-reading");
 const sourceName = document.querySelector("#source-name");
 const sound = document.querySelector("#sound-toggle");
 const pause = document.querySelector("#pause-toggle");
@@ -232,10 +231,14 @@ function refresh(push = false, reading = null) {
     if (mode === "clock") {
       clockSnapshot = reading;
       countInput.value = result.index;
-      clockCount.textContent = result.index;
       clockDate.textContent = reading.displayDate;
       clockHours.textContent = reading.displayTime;
       clockTimeElement.dateTime = reading.value;
+      const path = new URL(window.location.href).pathname;
+      const base = /^\/nmr(?:\/|$)/.test(path) ? "/nmr/" : "/";
+      const href = base + encodeURIComponent(name).replaceAll("%20", "+");
+      sourceName.setAttribute("href", href);
+      clockLink.setAttribute("href", href);
     }
     display.show(result.display);
     objectName.textContent = showObjectName ? `Object name · ${canonical}` : "";
@@ -398,7 +401,8 @@ function activate(push = false) {
   }
   nameField.hidden = mode !== "name";
   countInput.hidden = mode !== "count";
-  clockReadingButton.hidden = mode !== "clock";
+  clockLink.hidden = mode !== "clock";
+  if (mode !== "clock") sourceName.removeAttribute("href");
   sourceName.hidden = mode === "name";
   objectName.hidden = mode === "clock" || Boolean(permalink);
   playbackStatus.hidden = mode === "clock" || Boolean(permalink);
@@ -442,11 +446,6 @@ modeToggle.addEventListener("click", () => {
   mode = modes[(modes.indexOf(mode) + 1) % modes.length];
   if (mode === "clock") type.value = "";
   activate(true);
-});
-clockReadingButton.addEventListener("click", () => {
-  clockTimeElement.hidden = !clockTimeElement.hidden;
-  clockCount.hidden = !clockTimeElement.hidden;
-  clockReadingButton.setAttribute("aria-label", clockTimeElement.hidden ? "Show date and time" : "Show count");
 });
 type.addEventListener("change", () => {
   if (mode === "name") {

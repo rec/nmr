@@ -137,10 +137,11 @@ select { font: inherit; color: inherit; max-width: 100%; border: 1px solid #9aac
 #source-region > * { width: 100%; min-height: 0; max-height: 100%; overflow: auto; padding-block: 4px; }
 #count-value, #clock-time { font-size: var(--reading-font-size); line-height: 1; font-variant-numeric: tabular-nums; }
 #count-value { border: 0; }
-#workspace[data-mode="clock"] #source-region { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(1.2 * var(--reading-font-size)) auto; }
-#source-region #clock-reading { height: 100%; border: 0; border-radius: 6px; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; container-type: size; }
-#clock-reading:focus-visible { outline: 2px solid #245d50; outline-offset: -2px; }
-#clock-count { display: block; align-content: center; height: 100%; overflow-wrap: anywhere; font-size: min(72px, 12cqw, 80cqh); font-variant-numeric: tabular-nums; }
+#workspace[data-mode="clock"] #source-region { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto calc(1.2 * var(--reading-font-size)); }
+#source-region #clock-reading { height: 100%; padding: 0; }
+#source-region a { color: inherit; }
+#source-region a[href] { text-decoration-thickness: 0.045em; text-underline-offset: 0.07em; }
+#source-region a:focus-visible { outline: 2px solid #245d50; outline-offset: -2px; }
 #clock-time { display: flex; align-items: center; justify-content: center; gap: 0.45em; height: 100%; white-space: nowrap; }
 #source-name {
   display: flex;

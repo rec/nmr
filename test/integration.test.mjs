@@ -67,9 +67,9 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
     if (!elements.has(id)) elements.set(id, {
       value: id === "#count-increment" ? "1" : id === "#score-top" || id === "#score-bottom" ? "4" : id === "#playback-delay" ? "2" : "",
       checked: ["#retain-playback", "#evolve"].includes(id), textContent: "", dataset: {}, validity: { valid: true }, style: { setProperty() {} },
-      hidden: id === "#clock-count",
       attributes: {},
       addEventListener(event, fn) { this[event] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
+      removeAttribute(name) { delete this.attributes[name]; },
       querySelector(selector) { return selector === ".value-text" ? null : element(id + " " + selector); },
       append() {}, querySelectorAll() { return []; }, replaceChildren() { this.textContent = ""; }, setCustomValidity(value) { this.validity.valid = !value; },
     });
@@ -120,7 +120,7 @@ function page(address = "http://localhost/?mode=count&index=42&inc=1", duration 
       calls.push({ action, payload });
       if (app.fail === action) return Promise.reject(new Error("preview failed"));
       const result = action === "preview_truename" ? { playback: [{ onset: 0, duration }], score: { value: payload.value } }
-        : { index: payload.source_type ? "123" : payload.value, truename: "the", browsed: { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: "text" } };
+        : { index: payload.source_type ? "123" : payload.value, truename: app.sourceTruename ?? "the", browsed: { type: "int", value: "42", truename: app.browsedName ?? "and" }, display: { kind: "text" } };
       if (hold === action) return new Promise((resolve) => { app.release = () => resolve(result); });
       return Promise.resolve(result);
     },
@@ -177,7 +177,7 @@ test("slow Clock coalesces ticks, displays completed work and survives blocked h
   const counts = () => app.calls.filter(i => i.action === "count");
   assert.equal(counts().length, 1);
   app.release(); await flush();
-  assert.equal(app.element("#clock-count").textContent, "123");
+  assert.equal(app.element("#count-value").value, "123");
   assert.equal(counts().length, 2);
   assert.equal(counts()[1].payload.source_value, clockReading(app.date).value);
   assert.ok(app.calls.some(i => i.action === "preview_truename"));
@@ -311,7 +311,7 @@ test("muted Count waits for a long tune without overflowing browser timers", asy
   assert.ok(app.timers.every((i) => i.delay <= 2147483647));
 });
 
-test("entering Clock defaults to All types and toggles between date/time and its live count", async () => {
+test("entering Clock defaults to All types and keeps its index for Count", async () => {
   const app = page("http://localhost/?mode=count&type=int"); await flush();
   app.switch("clock"); await flush();
   assert.equal(app.element("#type").value, "");
@@ -319,23 +319,30 @@ test("entering Clock defaults to All types and toggles between date/time and its
   assert.equal(app.element("#count-value").hidden, true);
   assert.equal(app.element("#clock-reading").hidden, false);
   assert.equal(app.element("#count-value").value, "123");
-  assert.equal(app.element("#clock-count").textContent, "123");
   assert.match(app.element("#clock-date").textContent, /^\d{4}-\d{2}-\d{2}$/);
   assert.match(app.element("#clock-hours").textContent, /^\d{2}:\d{2}:\d{2}$/);
-  app.element("#clock-reading").click();
-  assert.equal(app.element("#clock-time").hidden, true);
-  assert.equal(app.element("#clock-count").hidden, false);
-  app.timers.find((i) => i.delay <= 1000).fn(); await flush();
-  assert.equal(app.element("#clock-count").hidden, false);
-  app.element("#clock-reading").click();
-  assert.equal(app.element("#clock-time").hidden, false);
-  assert.equal(app.element("#clock-count").hidden, true);
   app.element("#type").value = "cards";
   app.element("#type").change(); await flush();
   assert.equal(app.calls.filter((i) => i.action === "count").at(-1).payload.type_name, "cards");
   app.switch("count"); await flush();
   assert.equal(app.element("#count-value").hidden, false);
+  assert.equal(app.element("#count-value").value, "123");
+  assert.equal(app.element("#source-name").attributes.href, undefined);
 });
+
+for (const [path, base] of [["/", "/"], ["/nmr", "/nmr/"]]) {
+  test(`both Clock lines link to the current truename from ${path}`, async () => {
+    const app = page(`http://localhost${path}?mode=clock`);
+    app.sourceTruename = "the three film";
+    await flush();
+    const links = () => ["#source-name", "#clock-reading"].map(i => app.element(i).attributes.href);
+    assert.deepEqual(links(), Array(2).fill(base + "the+three+film"));
+    app.sourceTruename = "date:or music";
+    app.tick(); await flush();
+    assert.equal(app.element("#source-name").textContent, "date:or music");
+    assert.deepEqual(links(), Array(2).fill(base + "date%3Aor+music"));
+  });
+}
 
 test("Count shows the source truename and labels only a different object name", async () => {
   const app = page("http://localhost/?mode=count");
@@ -431,7 +438,8 @@ test("pause freezes Count, preserves mute and resumes at its next number", async
 
 test("Clock freezes pending and periodic updates and catches up on resume", async () => {
   const app = page("http://localhost/?mode=clock"); await flush();
-  const snapshot = ["#clock-date", "#clock-hours", "#clock-count", "#source-name"].map(i => app.element(i).textContent);
+  const fields = ["#clock-date", "#clock-hours", "#source-name"];
+  const snapshot = fields.map(i => app.element(i).textContent);
   app.hold("count");
   app.timers.find(i => i.delay <= 1000).fn(); await flush();
   app.element("#pause-toggle").click();
@@ -440,7 +448,7 @@ test("Clock freezes pending and periodic updates and catches up on resume", asyn
   app.elapse(60000);
   app.tick(); await flush();
   assert.equal(app.calls.length, requests);
-  assert.deepEqual(["#clock-date", "#clock-hours", "#clock-count", "#source-name"].map(i => app.element(i).textContent), snapshot);
+  assert.deepEqual(fields.map(i => app.element(i).textContent), snapshot);
   app.hold(null);
   app.element("#pause-toggle").click(); await flush();
   assert.equal(app.calls.length, requests);

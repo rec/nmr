@@ -67,22 +67,15 @@ const { chromium } = require("playwright");
       assert.equal(await page.locator("h1").textContent(), "Clock");
       await page.waitForFunction(() => new URL(location.href).searchParams.get("mode") === "clock");
       assert.equal(await page.locator("#type").inputValue(), "");
-      assert.equal(await page.locator("#clock-count").isVisible(), false);
       assert.equal(await page.locator("#count-value").isVisible(), false);
       assert.ok(await page.locator("#clock-date").evaluate((i) => i.getBoundingClientRect().top === document.querySelector("#clock-hours").getBoundingClientRect().top));
       assert.ok(await page.locator("#source-name").evaluate((i) => parseFloat(getComputedStyle(i).fontSize) > parseFloat(getComputedStyle(document.querySelector("#clock-hours")).fontSize)));
       assert.ok(await page.locator("#source-name").evaluate((i) => getComputedStyle(i).overflowY === "hidden" && i.scrollHeight <= i.clientHeight));
-      assert.ok(await page.locator("#clock-time").evaluate((i) => i.getBoundingClientRect().bottom <= document.querySelector("#source-name").getBoundingClientRect().top));
+      assert.ok(await page.locator("#source-name").evaluate((i) => i.getBoundingClientRect().bottom <= document.querySelector("#clock-time").getBoundingClientRect().top));
+      assert.ok(await page.locator("#source-name").evaluate((i) => i.href && i.href === document.querySelector("#clock-reading").href));
       for (const field of ["#object-name-row", "#playing-name", "#playback-status"]) {
         assert.equal(await page.locator(field).isVisible(), false);
       }
-      const clockBoxes = await boxes();
-      await page.getByRole("button", { name: "Show count", exact: true }).click();
-      assert.equal(await page.locator("#clock-time").isVisible(), false);
-      assert.equal(await page.locator("#clock-count").isVisible(), true);
-      assert.deepEqual(await boxes(), clockBoxes);
-      await page.getByRole("button", { name: "Show date and time", exact: true }).click();
-      assert.equal(await page.locator("#clock-time").isVisible(), true);
       assert.equal(await page.locator("#playback-area h3").count(), 0);
       assert.ok(await page.locator("#playing-score svg").evaluate((i) => {
         const r = i.getBoundingClientRect();
