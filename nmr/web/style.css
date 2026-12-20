@@ -78,7 +78,7 @@ main {
   gap: 8px;
 }
 #workspace[data-mode="clock"] {
-  --clock-time-size: clamp(10px, 7.5vw, 50px);
+  --clock-time-size: clamp(12px, 9vw, 60px);
   grid-template-rows: minmax(0, 96px) max-content minmax(0, 212px) minmax(0, 120px) 20px;
 }
 h1 {
@@ -171,6 +171,9 @@ select { font: inherit; color: inherit; max-width: 100%; border: 1px solid #9aac
   .card-layout { padding: 8px; }
   .card-deck { gap: 2px; }
   .deck-card { padding: 2px; font-size: 14px; }
+}
+@media (max-width: 480px) {
+  #clock-time { gap: 0.3em; letter-spacing: -0.035em; }
 }
 @media (max-width: 250px) {
   main { padding-top: 76px; }
