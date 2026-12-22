@@ -5,7 +5,7 @@
 3. To try your own date, make a name in the terminal and paste the result.
 
 ```sh
-nmr --operation encode --type date --value 1999-12-31
+nmr encode --type date 1999-12-31
 ```
 
 The browser uses the default vocabulary and date settings. Opening a link

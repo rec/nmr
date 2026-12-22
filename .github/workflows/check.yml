@@ -29,14 +29,14 @@ jobs:
       - run: uv run --frozen --no-editable coverage combine
       - run: uv run --frozen --no-editable coverage report
       - run: uv build
-      - run: uv run --frozen --no-editable nmr --operation build-web
+      - run: uv run --frozen --no-editable nmr build
       - name: Verify installed wheel outside the checkout
         shell: bash
         run: |
           wheel=("$PWD"/dist/*.whl)
           cd "$RUNNER_TEMP"
-          test "$(uv run --no-project --isolated --with "$wheel" nmr --value date:or\ music)" = 2000-02-29
-          uv run --no-project --isolated --with "$wheel" nmr --operation build-web --destination installed-web
+          test "$(uv run --no-project --isolated --with "$wheel" nmr decode date:or music)" = 2000-02-29
+          uv run --no-project --isolated --with "$wheel" nmr build --destination installed-web
           test -s installed-web/python.zip
           test -s installed-web/worker.js
           test -s installed-web/truename-editor.mjs
@@ -51,7 +51,7 @@ jobs:
           python-version: "3.13"
       - run: uv sync --frozen --no-editable
       - run: node --test test/*.test.mjs
-      - run: uv run --frozen --no-editable nmr --operation build-web
+      - run: uv run --frozen --no-editable nmr build
       - run: npm install --prefix /tmp/nmr-js --no-audit --no-fund pyodide@0.29.3
       - run: NODE_PATH=/tmp/nmr-js/node_modules node test/runtime_smoke.cjs
   browser-ui:
@@ -64,7 +64,7 @@ jobs:
           version: "0.13.1"
           python-version: "3.13"
       - run: uv sync --frozen --no-editable
-      - run: uv run --frozen --no-editable nmr --operation build-web
+      - run: uv run --frozen --no-editable nmr build
       - run: npm install --prefix /tmp/nmr-js --no-audit --no-fund playwright@1.64.1
       - run: /tmp/nmr-js/node_modules/.bin/playwright install --with-deps chromium
       - name: Browser interactions and local-only conversions

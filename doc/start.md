@@ -21,8 +21,13 @@ print(nmr.decode(name).value)  # 2000-02-29
 The same installation provides a command line tool.
 
 ```sh
-nmr --operation encode --type date --value 2000-02-29
-nmr --value 'date:or music'
+nmr encode --type date 2000-02-29
+nmr decode date:or music
 ```
 
-Run `nmr --list-types` to see the available types.
+The CLI joins positional arguments with a space. Quote an argument to
+preserve spaces within it. Use `--` before input that starts with a dash,
+as in `nmr encode --type frac -- -1/2`. With no input arguments,
+the conversion commands read one input per line from stdin.
+
+Run `nmr --list-types` to see the available types and `nmr --help` for all commands.

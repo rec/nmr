@@ -5,7 +5,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Annotated, Literal, TextIO
+from typing import Annotated, TextIO
 
 import tyro
 from pydantic import BaseModel, Field
@@ -14,33 +14,57 @@ from .nmr import Nmr
 from .words import FILE
 
 
-class Main(BaseModel, frozen=True):
-    operation: Literal["encode", "decode", "browse", "build-web"] = "decode"
-    """Canonical decode is the default; browsing must be explicitly selected."""
-    value: str | None = None
-    """One input value. Omit to read one value per line from stdin or interactively."""
-    type_name: Annotated[str | None, tyro.conf.arg(name="type")] = None
-    """Type name, optionally qualified by parent categories; required for encoding."""
+class Conversion(BaseModel, frozen=True):
+    value: Annotated[list[str], tyro.conf.Positional] = Field(default_factory=list)
+    """One input, joined with spaces. Omit to read one input per line from stdin."""
+    json_output: bool = False
+
+
+class Encode(Conversion, frozen=True):
+    """Convert a value to its true name."""
+
+    type_name: Annotated[str, tyro.conf.arg(name="type")]
+    """Type name, optionally qualified by parent categories."""
     scope: str | None = None
     """Encoding prefix scope. Default: type name. Empty string: no prefix."""
+
+
+class Decode(Conversion, frozen=True):
+    """Recover the value of a canonical true name."""
+
+    expect_vocabulary: str | None = None
+
+
+class Browse(Decode, frozen=True):
+    """Decode a name for browsing and print the canonical name to stderr."""
+
+
+class Build(BaseModel, frozen=True):
+    """Build the static web app."""
+
+    destination: Path = Path("dist/web")
+    """Directory in which to build the web app."""
+
+
+class Main(BaseModel, frozen=True):
     word_file: Path | None = None
     word_count: int | None = Field(default=None, ge=1)
     case_sensitive: bool = False
     center_on_zoot: bool = True
     """Center Date and DateTime on 2027-01-01 00:00:00 UTC."""
-    expect_vocabulary: str | None = None
-    json_output: bool = False
     list_types: bool = False
     vocabulary_info: bool = False
     export_words: Path | None = None
-    destination: Path = Path("dist/web")
-    """Directory for --operation build-web; serve its static files over HTTP."""
+    command: Annotated[
+        Encode | Decode | Browse | Build, tyro.conf.OmitSubcommandPrefixes
+    ] = Decode()
 
     def run(self, source: TextIO, output: TextIO, errors: TextIO) -> int:
-        if self.operation == "build-web":
+        command = self.command
+        if isinstance(command, Build):
             from .browser_build import build_browser
 
-            print(build_browser(self.destination), file=output)
+            print(build_browser(command.destination), file=output)
             return 0
         engine = Nmr(
             self.word_file,
@@ -74,13 +98,14 @@ class Main(BaseModel, frozen=True):
                 complete.write_bytes(engine.export().encode())
                 complete.replace(target)
             return 0
-        if self.operation == "encode" and self.type_name is None:
-            raise ValueError("Encoding requires --type")
+        argument = " ".join(command.value) if command.value else None
+        encode = isinstance(command, Encode)
+        browse = isinstance(command, Browse)
         status = 0
-        interactive = self.value is None and source.isatty()
+        interactive = argument is None and source.isatty()
         while True:
-            if self.value is not None:
-                value = self.value
+            if argument is not None:
+                value = argument
             else:
                 if interactive:
                     print("In: ", end="", file=errors, flush=True)
@@ -88,17 +113,15 @@ class Main(BaseModel, frozen=True):
                     break
                 value = line.removesuffix("\n").removesuffix("\r")
             try:
-                if self.operation == "encode":
-                    result = engine.encode(value, self.type_name or "", self.scope)
+                if encode:
+                    result = engine.encode(value, command.type_name, command.scope)
                 else:
-                    result = engine.decode(
-                        value, self.operation == "browse", self.expect_vocabulary
-                    )
+                    result = engine.decode(value, browse, command.expect_vocabulary)
             except ValueError as error:
                 print(f"ERROR: {error}", file=errors)
                 status = 1
             else:
-                if self.json_output:
+                if command.json_output:
                     print(
                         json.dumps(
                             {
@@ -110,19 +133,18 @@ class Main(BaseModel, frozen=True):
                         file=output,
                     )
                 else:
-                    print(
-                        result.truename if self.operation == "encode" else result.value,
-                        file=output,
-                    )
-                    if self.operation == "browse":
+                    print(result.truename if encode else result.value, file=output)
+                    if browse:
                         print(f"Canonical truename: {result.truename}", file=errors)
-            if self.value is not None:
+            if argument is not None:
                 break
         return status
 
 
 def main(args: Sequence[str] | None = None) -> int:
-    options = tyro.cli(Main, prog="nmr", args=args)
+    options = tyro.cli(
+        Main, prog="nmr", args=args, config=(tyro.conf.CascadeSubcommandArgs,)
+    )
     try:
         return options.run(sys.stdin, sys.stdout, sys.stderr)
     except (ValueError, OSError) as error:

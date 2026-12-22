@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pytest import MonkeyPatch
 
-from nmr._main import Main
+from nmr._main import Browse, Decode, Encode, Main, main
 
 
 def test_export_preserves_original_and_existing_files(
@@ -37,7 +37,7 @@ def test_export_preserves_original_and_existing_files(
 
 def test_streams_preserve_hashes_and_report_each_error() -> None:
     output, errors = io.StringIO(), io.StringIO()
-    status = Main(operation="encode", type_name="frac").run(
+    status = Main(command=Encode(type_name="frac")).run(
         io.StringIO("1/2\nbad#input\n0/0\n"), output, errors
     )
     assert status == 1
@@ -47,7 +47,7 @@ def test_streams_preserve_hashes_and_report_each_error() -> None:
 
 def test_canonical_decode_is_default() -> None:
     output, errors = io.StringIO(), io.StringIO()
-    assert Main(value="pure:to").run(io.StringIO(), output, errors) == 1
+    assert Main().run(io.StringIO("pure:to\n"), output, errors) == 1
     assert output.getvalue() == ""
 
 
@@ -62,14 +62,16 @@ def test_list_types_prints_truenames_without_parent_categories() -> None:
 def test_tune_cli_encodes_and_decodes_the_exact_phrase() -> None:
     output, errors = io.StringIO(), io.StringIO()
     assert (
-        Main(operation="encode", type_name="tune", value="@1 2@1/2 r@1/3 -1@2/3").run(
+        Main(command=Encode(type_name="tune", value=["@1 2@1/2 r@1/3 -1@2/3"])).run(
             io.StringIO(), output, errors
         )
         == 0
     )
     truename = output.getvalue().strip()
     decoded = io.StringIO()
-    assert Main(value=truename).run(io.StringIO(), decoded, errors) == 0
+    assert (
+        Main(command=Decode(value=[truename])).run(io.StringIO(), decoded, errors) == 0
+    )
     assert decoded.getvalue().strip() == "@1 2@1/2 r@1/3 -1@2/3"
     assert errors.getvalue() == ""
 
@@ -94,7 +96,7 @@ def test_json_pipeline_exposes_canonical_value_and_type() -> None:
 
     output, errors = io.StringIO(), io.StringIO()
     status = Main(
-        operation="encode", type_name="date", value="2000-02-29", json_output=True
+        command=Encode(type_name="date", value=["2000-02-29"], json_output=True)
     ).run(io.StringIO(), output, errors)
     assert status == 0
     result = json.loads(output.getvalue())
@@ -110,9 +112,9 @@ def test_json_output_records_uncentered_dates() -> None:
     import json
 
     output = io.StringIO()
-    status = Main(value="date:the", center_on_zoot=False, json_output=True).run(
-        io.StringIO(), output, io.StringIO()
-    )
+    status = Main(
+        command=Decode(value=["date:the"], json_output=True), center_on_zoot=False
+    ).run(io.StringIO(), output, io.StringIO())
     assert status == 0
     result = json.loads(output.getvalue())
     assert result["value"] == "0001-01-01"
@@ -122,29 +124,39 @@ def test_json_output_records_uncentered_dates() -> None:
 def test_browsing_prints_canonical_truename_to_stderr() -> None:
     output, errors = io.StringIO(), io.StringIO()
     assert (
-        Main(operation="browse", value="pure:to").run(io.StringIO(), output, errors)
-        == 0
+        Main(command=Browse(value=["pure:to"])).run(io.StringIO(), output, errors) == 0
     )
     assert output.getvalue().strip() == "0"
     assert "Canonical truename: pure:the" in errors.getvalue()
 
 
-def test_encoding_requires_an_explicit_type() -> None:
-    with pytest.raises(ValueError, match="requires --type"):
-        Main(operation="encode", value="1").run(
-            io.StringIO(), io.StringIO(), io.StringIO()
-        )
+def test_encoding_requires_an_explicit_type(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(["encode", "1"])
+    assert error.value.code == 2
+    assert "--type" in capsys.readouterr().err
 
 
-def test_command_entrypoint_parses_the_pydantic_model(monkeypatch: MonkeyPatch) -> None:
-    import sys
+def test_conversion_commands_join_positional_arguments(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["encode", "--type", "chess", "e4", "e5", "Nf3"]) == 0
+    assert capsys.readouterr().out == "chess:in here\n"
+    assert main(["decode", "chess:in", "here"]) == 0
+    assert capsys.readouterr().out == "e2e4 e7e5 g1f3\n"
+    assert main(["browse", "pure:to"]) == 0
+    result = capsys.readouterr()
+    assert result.out == "0\n"
+    assert result.err == "Canonical truename: pure:the\n"
+    assert main(["decode", "missing:the"]) == 1
+    assert "Unknown" in capsys.readouterr().err
 
-    from nmr._main import main
 
-    output, errors = io.StringIO(), io.StringIO()
-    monkeypatch.setattr(sys, "stdout", output)
-    monkeypatch.setattr(sys, "stderr", errors)
-    assert main(["--operation", "encode", "--type", "frac", "--value", "0/0"]) == 0
-    assert output.getvalue().startswith("frac:")
-    assert main(["--value", "missing:the"]) == 1
-    assert "Unknown" in errors.getvalue()
+@pytest.mark.parametrize("value", ["", "  word  # tag  ", "--flag"])
+def test_encode_preserves_a_single_positional_argument(
+    value: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["encode", "--type", "string", "--", value]) == 0
+    name = capsys.readouterr().out.rstrip("\n")
+    assert main(["decode", name]) == 0
+    assert capsys.readouterr().out == value + "\n"

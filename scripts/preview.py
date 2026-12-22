@@ -31,7 +31,7 @@ class Preview(BaseModel, frozen=True):
         )
         if not self.stop:
             run(
-                [sys.executable, "-m", "nmr", "--operation", "build-web"],
+                [sys.executable, "-m", "nmr", "build"],
                 cwd=WORKTREE,
                 check=True,
             )
