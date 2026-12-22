@@ -129,7 +129,7 @@ def test_centering_is_per_engine_and_leaves_other_types_unchanged() -> None:
 def test_cli_can_disable_zoot_centering() -> None:
     output, errors = io.StringIO(), io.StringIO()
     status = Main(
-        command=Encode(type_name="date", value=["0001-01-01"]), center_on_zoot=False
+        command=Encode(), type_name="date", value=["0001-01-01"], center_on_zoot=False
     ).run(io.StringIO(), output, errors)
     assert status == 0
     assert output.getvalue().strip() == "date:the"

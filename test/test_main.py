@@ -37,7 +37,7 @@ def test_export_preserves_original_and_existing_files(
 
 def test_streams_preserve_hashes_and_report_each_error() -> None:
     output, errors = io.StringIO(), io.StringIO()
-    status = Main(command=Encode(type_name="frac")).run(
+    status = Main(command=Encode(), type_name="frac").run(
         io.StringIO("1/2\nbad#input\n0/0\n"), output, errors
     )
     assert status == 1
@@ -45,7 +45,7 @@ def test_streams_preserve_hashes_and_report_each_error() -> None:
     assert "ERROR:" in errors.getvalue()
 
 
-def test_canonical_decode_is_default() -> None:
+def test_inferred_decoding_requires_a_canonical_name() -> None:
     output, errors = io.StringIO(), io.StringIO()
     assert Main().run(io.StringIO("pure:to\n"), output, errors) == 1
     assert output.getvalue() == ""
@@ -62,7 +62,7 @@ def test_list_types_prints_truenames_without_parent_categories() -> None:
 def test_tune_cli_encodes_and_decodes_the_exact_phrase() -> None:
     output, errors = io.StringIO(), io.StringIO()
     assert (
-        Main(command=Encode(type_name="tune", value=["@1 2@1/2 r@1/3 -1@2/3"])).run(
+        Main(command=Encode(), type_name="tune", value=["@1 2@1/2 r@1/3 -1@2/3"]).run(
             io.StringIO(), output, errors
         )
         == 0
@@ -70,7 +70,8 @@ def test_tune_cli_encodes_and_decodes_the_exact_phrase() -> None:
     truename = output.getvalue().strip()
     decoded = io.StringIO()
     assert (
-        Main(command=Decode(value=[truename])).run(io.StringIO(), decoded, errors) == 0
+        Main(command=Decode(), value=[truename]).run(io.StringIO(), decoded, errors)
+        == 0
     )
     assert decoded.getvalue().strip() == "@1 2@1/2 r@1/3 -1@2/3"
     assert errors.getvalue() == ""
@@ -96,7 +97,7 @@ def test_json_pipeline_exposes_canonical_value_and_type() -> None:
 
     output, errors = io.StringIO(), io.StringIO()
     status = Main(
-        command=Encode(type_name="date", value=["2000-02-29"], json_output=True)
+        command=Encode(), type_name="date", value=["2000-02-29"], json_output=True
     ).run(io.StringIO(), output, errors)
     assert status == 0
     result = json.loads(output.getvalue())
@@ -113,7 +114,7 @@ def test_json_output_records_uncentered_dates() -> None:
 
     output = io.StringIO()
     status = Main(
-        command=Decode(value=["date:the"], json_output=True), center_on_zoot=False
+        command=Decode(), value=["date:the"], json_output=True, center_on_zoot=False
     ).run(io.StringIO(), output, io.StringIO())
     assert status == 0
     result = json.loads(output.getvalue())
@@ -124,17 +125,71 @@ def test_json_output_records_uncentered_dates() -> None:
 def test_browsing_prints_canonical_truename_to_stderr() -> None:
     output, errors = io.StringIO(), io.StringIO()
     assert (
-        Main(command=Browse(value=["pure:to"])).run(io.StringIO(), output, errors) == 0
+        Main(command=Browse(), value=["pure:to"]).run(io.StringIO(), output, errors)
+        == 0
     )
     assert output.getvalue().strip() == "0"
     assert "Canonical truename: pure:the" in errors.getvalue()
 
 
-def test_encoding_requires_an_explicit_type(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as error:
-        main(["encode", "1"])
-    assert error.value.code == 2
-    assert "--type" in capsys.readouterr().err
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["encode", "--type", "chess", "e4", "e5", "Nf3"],
+        ["encode", "chess:", "e4", "e5", "Nf3"],
+        ["encode", "chess:e4", "e5", "Nf3"],
+        ["--type", "chess", "e4", "e5", "Nf3"],
+        ["chess:e4", "e5", "Nf3"],
+        ["e4", "e5", "Nf3"],
+    ],
+)
+def test_chess_encoding_accepts_a_type_flag_prefix_or_unique_match(
+    args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(args) == 0
+    result = capsys.readouterr()
+    assert result.out == "chess:in here\n"
+    assert result.err == ""
+
+
+@pytest.mark.parametrize(
+    "args,diagnostic",
+    [
+        (["zzqx"], "No matching type"),
+        (["e4", "e5"], "Multiple matching types: chess, go"),
+        (["chess:in", "in"], "A truename cannot repeat words"),
+    ],
+)
+def test_inference_reports_invalid_and_ambiguous_inputs(
+    args: list[str], diagnostic: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(args) == 1
+    result = capsys.readouterr()
+    assert result.out == ""
+    assert diagnostic in result.err
+
+
+def test_inference_uses_the_selected_vocabulary(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    words = tmp_path / "words.txt"
+    words.write_text("encode\ndecode\nbrowse\nbuild\n")
+    assert main(["--word-file", str(words), "int:encode"]) == 0
+    assert capsys.readouterr().out == "0\n"
+
+
+def test_a_command_word_after_the_first_positional_is_part_of_the_value(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["--type", "string", "-1", "encode"]) == 0
+    name = capsys.readouterr().out.strip()
+    assert main([name]) == 0
+    assert capsys.readouterr().out == "-1 encode\n"
+
+
+def test_build_rejects_positional_input(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["build", "example"]) == 1
+    assert "Use --destination" in capsys.readouterr().err
 
 
 def test_conversion_commands_join_positional_arguments(
@@ -143,6 +198,8 @@ def test_conversion_commands_join_positional_arguments(
     assert main(["encode", "--type", "chess", "e4", "e5", "Nf3"]) == 0
     assert capsys.readouterr().out == "chess:in here\n"
     assert main(["decode", "chess:in", "here"]) == 0
+    assert capsys.readouterr().out == "e2e4 e7e5 g1f3\n"
+    assert main(["chess:in", "here"]) == 0
     assert capsys.readouterr().out == "e2e4 e7e5 g1f3\n"
     assert main(["browse", "pure:to"]) == 0
     result = capsys.readouterr()

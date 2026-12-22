@@ -10,32 +10,20 @@ from typing import Annotated, TextIO
 import tyro
 from pydantic import BaseModel, Field
 
-from .nmr import Nmr
+from .nmr import Nmr, Result, unmark_truename
+from .types.string import String
 from .words import FILE
 
 
-class Conversion(BaseModel, frozen=True):
-    value: Annotated[list[str], tyro.conf.Positional] = Field(default_factory=list)
-    """One input, joined with spaces. Omit to read one input per line from stdin."""
-    json_output: bool = False
-
-
-class Encode(Conversion, frozen=True):
+class Encode(BaseModel, frozen=True):
     """Convert a value to its true name."""
 
-    type_name: Annotated[str, tyro.conf.arg(name="type")]
-    """Type name, optionally qualified by parent categories."""
-    scope: str | None = None
-    """Encoding prefix scope. Default: type name. Empty string: no prefix."""
 
-
-class Decode(Conversion, frozen=True):
+class Decode(BaseModel, frozen=True):
     """Recover the value of a canonical true name."""
 
-    expect_vocabulary: str | None = None
 
-
-class Browse(Decode, frozen=True):
+class Browse(BaseModel, frozen=True):
     """Decode a name for browsing and print the canonical name to stderr."""
 
 
@@ -46,7 +34,15 @@ class Build(BaseModel, frozen=True):
     """Directory in which to build the web app."""
 
 
-class Main(BaseModel, frozen=True):
+class Options(BaseModel, frozen=True):
+    value: Annotated[list[str], tyro.conf.Positional] = Field(default_factory=list)
+    """One input, joined with spaces. Omit to read one input per line from stdin."""
+    type_name: Annotated[str | None, tyro.conf.arg(name="type")] = None
+    """Type to use when encoding."""
+    scope: str | None = None
+    """Encoding prefix scope. Default: type name. Empty string: no prefix."""
+    expect_vocabulary: str | None = None
+    json_output: bool = False
     word_file: Path | None = None
     word_count: int | None = Field(default=None, ge=1)
     case_sensitive: bool = False
@@ -55,13 +51,15 @@ class Main(BaseModel, frozen=True):
     list_types: bool = False
     vocabulary_info: bool = False
     export_words: Path | None = None
-    command: Annotated[
-        Encode | Decode | Browse | Build, tyro.conf.OmitSubcommandPrefixes
-    ] = Decode()
+    command: Annotated[Encode | Decode | Browse | Build | None, tyro.conf.Suppress] = (
+        None
+    )
 
     def run(self, source: TextIO, output: TextIO, errors: TextIO) -> int:
         command = self.command
         if isinstance(command, Build):
+            if self.value:
+                raise ValueError("Build takes no positional input. Use --destination.")
             from .browser_build import build_browser
 
             print(build_browser(command.destination), file=output)
@@ -98,8 +96,7 @@ class Main(BaseModel, frozen=True):
                 complete.write_bytes(engine.export().encode())
                 complete.replace(target)
             return 0
-        argument = " ".join(command.value) if command.value else None
-        encode = isinstance(command, Encode)
+        argument = " ".join(self.value) if self.value else None
         browse = isinstance(command, Browse)
         status = 0
         interactive = argument is None and source.isatty()
@@ -113,15 +110,18 @@ class Main(BaseModel, frozen=True):
                     break
                 value = line.removesuffix("\n").removesuffix("\r")
             try:
+                encode = isinstance(command, Encode) or (
+                    command is None and not _looks_like_truename(engine, value)
+                )
                 if encode:
-                    result = engine.encode(value, command.type_name, command.scope)
+                    result = _encode(engine, value, self.type_name, self.scope)
                 else:
-                    result = engine.decode(value, browse, command.expect_vocabulary)
+                    result = engine.decode(value, browse, self.expect_vocabulary)
             except ValueError as error:
                 print(f"ERROR: {error}", file=errors)
                 status = 1
             else:
-                if command.json_output:
+                if self.json_output:
                     print(
                         json.dumps(
                             {
@@ -141,12 +141,92 @@ class Main(BaseModel, frozen=True):
         return status
 
 
+class Main(Options, frozen=True):
+    command: Annotated[
+        Encode | Decode | Browse | Build | None,
+        tyro.conf.DisallowNone,
+        tyro.conf.OmitSubcommandPrefixes,
+    ] = None
+
+
 def main(args: Sequence[str] | None = None) -> int:
+    arguments = sys.argv[1:] if args is None else args
+    # Tyro can otherwise select a subcommand from the middle of a positional value.
+    model = Main if _uses_subcommands(arguments) else Options
     options = tyro.cli(
-        Main, prog="nmr", args=args, config=(tyro.conf.CascadeSubcommandArgs,)
+        model, prog="nmr", args=arguments, config=(tyro.conf.CascadeSubcommandArgs,)
     )
     try:
         return options.run(sys.stdin, sys.stdout, sys.stderr)
     except (ValueError, OSError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
+
+
+def _uses_subcommands(args: Sequence[str]) -> bool:
+    remaining = iter(args)
+    for token in remaining:
+        if token in {"-h", "--help"}:
+            return True
+        if token == "--":
+            return False
+        if token.replace("_", "-") in VALUE_OPTIONS:
+            next(remaining, None)
+        elif not token.startswith("--"):
+            return token in {"encode", "decode", "browse", "build"}
+    return False
+
+
+def _looks_like_truename(engine: Nmr, value: str) -> bool:
+    name, _ = unmark_truename(value)
+    prefix, colon, payload = name.rpartition(":")
+    if colon:
+        try:
+            engine.root.lookup(prefix.casefold())
+        except ValueError:
+            return False
+    words = payload.split()
+    return bool(words) and all(engine.token(i) in engine.inverse for i in words)
+
+
+def _encode(
+    engine: Nmr, value: str, type_name: str | None, scope: str | None
+) -> Result:
+    if type_name is not None:
+        return engine.encode(value, type_name, scope)
+
+    prefix, colon, payload = value.lstrip().partition(":")
+    if colon:
+        try:
+            engine.find_type(prefix)
+        except ValueError:
+            pass
+        else:
+            return engine.encode(payload.lstrip(), prefix, scope)
+
+    matches = []
+    for path, _, codec in engine.root.leaves():
+        if codec is String:
+            continue
+        try:
+            matches.append(engine.encode(value, path))
+        except ValueError:
+            continue
+    if not matches:
+        raise ValueError("No matching type. Specify --type or a type: prefix.")
+    if len(matches) > 1:
+        names = ", ".join(i.type for i in matches)
+        raise ValueError(
+            f"Multiple matching types: {names}. Specify --type or a type: prefix."
+        )
+    result = matches[0]
+    return result if scope is None else engine.encode(value, result.type, scope)
+
+
+VALUE_OPTIONS = {
+    "--type",
+    "--scope",
+    "--expect-vocabulary",
+    "--word-file",
+    "--word-count",
+}
